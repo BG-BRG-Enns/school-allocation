@@ -7,9 +7,9 @@
 import { createTransport, type SendMailOptions } from 'nodemailer'
 import type { MailConfig } from '../../config.ts'
 
-export type SubmitResult
-  = | { ok: true, response: string }
-    | { ok: false, permanent: boolean, detail: string }
+export type SubmitResult =
+  | { ok: true, response: string }
+  | { ok: false, permanent: boolean, detail: string }
 
 export interface MailTransport {
   send: (message: SendMailOptions) => Promise<SubmitResult>

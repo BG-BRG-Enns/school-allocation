@@ -146,7 +146,9 @@ export async function createCampaign(db: Database, input: NewCampaign, actor: Ac
     await store.replaceClasses(client, row.id, classes)
     await store.replaceDays(client, row.id, input.projectDays, frames, minimums)
     await appendAudit(client, {
-      scopeId: SCHOOL_SCOPE, actor: auditActor(actor), action: 'campaign.created',
+      scopeId: SCHOOL_SCOPE,
+      actor: auditActor(actor),
+      action: 'campaign.created',
       metadata: { campaignId: row.id, kind: input.kind, schoolYear: input.schoolYear, projectDays: input.projectDays.length, classes: classes.length, frames: Object.keys(frames).length, minimums: Object.keys(minimums).length },
     })
     return row.id
@@ -230,13 +232,17 @@ export async function updateCampaign(db: Database, rawId: string, changes: Campa
     // What the sessions credit is counted in the days' windows: a changed frame derives it again, before the opening (services/credits.ts).
     if (framesChanged) await recomputeCredits(client, [id], await readPeriods(client))
     await appendAudit(client, {
-      scopeId: id, actor: auditActor(actor), action: 'campaign.changed',
+      scopeId: id,
+      actor: auditActor(actor),
+      action: 'campaign.changed',
       metadata: { campaignId: id, projectDays: changes.projectDays.length, setUp: setUpChanged, window: windowChanged, frames: framesChanged, minimums: minimumsChanged },
     })
     if (classes !== undefined && classesChanged) {
       await store.replaceClasses(client, id, classes)
       await appendAudit(client, {
-        scopeId: id, actor: auditActor(actor), action: 'campaign.classes-changed',
+        scopeId: id,
+        actor: auditActor(actor),
+        action: 'campaign.classes-changed',
         // By count: forty class names would crowd out the rest.
         metadata: { campaignId: id, added: classes.filter((name) => !current.classes.includes(name)).length, removed: removed.length, classes: classes.length },
       })
@@ -244,7 +250,9 @@ export async function updateCampaign(db: Database, rawId: string, changes: Campa
     if (rules !== undefined && rulesChanged) {
       await store.replaceRules(client, id, rules)
       await appendAudit(client, {
-        scopeId: id, actor: auditActor(actor), action: 'campaign.rules-changed',
+        scopeId: id,
+        actor: auditActor(actor),
+        action: 'campaign.rules-changed',
         // The classes by count: forty class names would crowd out the rest.
         metadata: { campaignId: id, rules: rules.map((rule) => ({ categoryId: rule.categoryId, grades: rule.grades, classes: rule.classes.length, unit: rule.unit, minimum: rule.minimum })) },
       })
@@ -306,7 +314,9 @@ export async function transitionCampaign(db: Database, rawId: string, to: Campai
     await store.updateState(client, id, to)
     const effects = await windowEffects(client, context, current, to)
     await appendAudit(client, {
-      scopeId: id, actor: auditActor(actor), action: 'campaign.transitioned',
+      scopeId: id,
+      actor: auditActor(actor),
+      action: 'campaign.transitioned',
       metadata: { campaignId: id, from: current.state, to, numbered, byClock: options.byClock === true, ...effects },
     })
   })
@@ -340,7 +350,9 @@ export async function deleteCampaign(db: Database, rawId: string, actor: Actor):
       throw error
     }
     await appendAudit(client, {
-      scopeId: SCHOOL_SCOPE, actor: auditActor(actor), action: 'campaign.deleted',
+      scopeId: SCHOOL_SCOPE,
+      actor: auditActor(actor),
+      action: 'campaign.deleted',
       metadata: { campaignId: id, name: current.name, schoolYear: current.schoolYear, removed: Object.fromEntries(removed.map((r) => [r.relation, r.count])) },
     })
     return { removed }

@@ -28,9 +28,14 @@ const ADMIN = { BOOTSTRAP_ADMINS: ANNA.email ?? '' }
 /** The mail settings for a stand-in on `smtp`: plain, authenticated, no TLS, as a test server on a private network. */
 function mailEnv(smtp: FakeSmtp): Record<string, string> {
   return {
-    SMTP_HOST: '127.0.0.1', SMTP_PORT: String(smtp.port), SMTP_SECURE: 'false', SMTP_REQUIRE_TLS: 'false',
-    SMTP_USER: 'wahl', SMTP_PASSWORD_FILE: secretFile('smtp-password', 'test-password\n'),
-    MAIL_FROM: 'SchulWahl <wahl@schule.example.org>', MAIL_REPLY_TO: 'sekretariat@schule.example.org',
+    SMTP_HOST: '127.0.0.1',
+    SMTP_PORT: String(smtp.port),
+    SMTP_SECURE: 'false',
+    SMTP_REQUIRE_TLS: 'false',
+    SMTP_USER: 'wahl',
+    SMTP_PASSWORD_FILE: secretFile('smtp-password', 'test-password\n'),
+    MAIL_FROM: 'SchulWahl <wahl@schule.example.org>',
+    MAIL_REPLY_TO: 'sekretariat@schule.example.org',
   }
 }
 
@@ -58,7 +63,13 @@ test('a template is the catalogue\'s default until saved; a save is checked agai
   assert.deepEqual(list.body.templates.find((tpl) => tpl.kind === 'class_missing')?.placeholders, ['first_name', 'name', 'campaign', 'link', 'class_name', 'window', 'list'])
   const defaults = messagesFor('de').mail
   assert.deepEqual(list.body.templates.find((tpl) => tpl.kind === 'choice_reminder'), {
-    kind: 'choice_reminder', ...defaults.choice_reminder, placeholders: ['first_name', 'name', 'campaign', 'link', 'deadline'], custom: false, locale: null, updatedAt: null, updatedBy: null,
+    kind: 'choice_reminder',
+    ...defaults.choice_reminder,
+    placeholders: ['first_name', 'name', 'campaign', 'link', 'deadline'],
+    custom: false,
+    locale: null,
+    updatedAt: null,
+    updatedBy: null,
   })
   assert.equal(list.body.mailEnabled, false)
   assert.equal((await get(h, await signIn(h, BERND), '/api/admin/mail-templates')).status, 403)

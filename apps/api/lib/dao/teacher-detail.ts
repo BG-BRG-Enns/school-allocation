@@ -45,7 +45,8 @@ export async function knownClasses(db: Queryable): Promise<Set<string>> {
 /** Whether the person is a teacher of any class list, committed or pending: the planning names teachers of the registration's batch, which may be frozen. */
 export async function isTeacher(db: Queryable, personId: string): Promise<boolean> {
   const { rows } = await db.query<{ ok: boolean }>(
-    'select true as ok from roster_entry where person_id = $1 and kind = \'teacher\' limit 1', [personId],
+    'select true as ok from roster_entry where person_id = $1 and kind = \'teacher\' limit 1',
+    [personId],
   )
   return rows.length > 0
 }
@@ -53,7 +54,8 @@ export async function isTeacher(db: Queryable, personId: string): Promise<boolea
 /** The details of the persons given, where a row exists. */
 export async function readDetails(db: Queryable, personIds: readonly string[]): Promise<Map<string, TeacherDetail>> {
   const { rows } = await db.query<{ person_id: string, short_name: string | null, note: string | null, lead_duty: boolean }>(
-    'select person_id, short_name, note, lead_duty from teacher_detail where person_id = any($1::uuid[])', [personIds],
+    'select person_id, short_name, note, lead_duty from teacher_detail where person_id = any($1::uuid[])',
+    [personIds],
   )
   return new Map(rows.map((row) => [row.person_id, { shortName: row.short_name, note: row.note, leadDuty: row.lead_duty }]))
 }
@@ -61,7 +63,8 @@ export async function readDetails(db: Queryable, personIds: readonly string[]): 
 /** Who holds each of the abbreviations given (lower case), among everyone. */
 export async function shortNameOwners(db: Queryable, shortNames: readonly string[]): Promise<Map<string, string>> {
   const { rows } = await db.query<{ short_name: string, person_id: string }>(
-    'select lower(short_name) as short_name, person_id from teacher_detail where lower(short_name) = any($1::text[])', [shortNames],
+    'select lower(short_name) as short_name, person_id from teacher_detail where lower(short_name) = any($1::text[])',
+    [shortNames],
   )
   return new Map(rows.map((row) => [row.short_name, row.person_id]))
 }
@@ -97,7 +100,8 @@ export async function rosterTeacherAddresses(db: Queryable, batch: string = CURR
 /** The persons holding each of the abbreviations given (lower case), with the abbreviation as stored. */
 export async function findByShortName(db: Queryable, shortNames: readonly string[]): Promise<Map<string, { personId: string, shortName: string }>> {
   const { rows } = await db.query<{ short_name: string, person_id: string }>(
-    'select short_name, person_id from teacher_detail where lower(short_name) = any($1::text[])', [shortNames],
+    'select short_name, person_id from teacher_detail where lower(short_name) = any($1::text[])',
+    [shortNames],
   )
   return new Map(rows.map((row) => [row.short_name.toLowerCase(), { personId: row.person_id, shortName: row.short_name }]))
 }

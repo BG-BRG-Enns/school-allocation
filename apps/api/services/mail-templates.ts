@@ -28,8 +28,22 @@ export function isMailKind(value: unknown): value is MailKind {
  * catalogue's (mailTemplates.placeholder, mailTemplates.sample).
  */
 export const PLACEHOLDER_NAMES = [
-  'first_name', 'name', 'campaign', 'link', 'deadline', 'project_days', 'class_name', 'window', 'list',
-  'programme', 'swap_period', 'activity', 'wish_count', 'minimum', 'changed_by', 'change',
+  'first_name',
+  'name',
+  'campaign',
+  'link',
+  'deadline',
+  'project_days',
+  'class_name',
+  'window',
+  'list',
+  'programme',
+  'swap_period',
+  'activity',
+  'wish_count',
+  'minimum',
+  'changed_by',
+  'change',
 ] as const
 export type Placeholder = typeof PLACEHOLDER_NAMES[number]
 
@@ -117,8 +131,14 @@ async function templatesIn(db: Queryable, locale: Locale): Promise<MailTemplate[
       return { kind, subject: defaults[kind].subject, body: defaults[kind].body, placeholders: PLACEHOLDERS[kind], custom: false, locale: null, updatedAt: null, updatedBy: null }
     }
     return {
-      kind, subject: row.subject, body: row.body, placeholders: PLACEHOLDERS[kind], custom: true,
-      locale: isLocale(row.locale) ? row.locale : null, updatedAt: row.updatedAt.toISOString(), updatedBy: row.updatedBy,
+      kind,
+      subject: row.subject,
+      body: row.body,
+      placeholders: PLACEHOLDERS[kind],
+      custom: true,
+      locale: isLocale(row.locale) ? row.locale : null,
+      updatedAt: row.updatedAt.toISOString(),
+      updatedBy: row.updatedBy,
     }
   })
 }

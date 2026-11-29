@@ -15,8 +15,10 @@ const session = (from: string, to: string) => ({ startMs: at(from), endMs: at(to
 const open = (places: number, sessions: OfferedItem['sessions'], rules: Partial<OfferedItem> = {}): OfferedItem => ({ fixedClasses: [], eligibleGrades: [], eligibleClasses: [], places, sessions, ...rules })
 // The document's lower school of 100 students, and the 8th and 9th grade beside it.
 const classes: ClassSize[] = [
-  { className: '1A', grade: 5, students: 50 }, { className: '1B', grade: 5, students: 50 },
-  { className: '4A', grade: 8, students: 30 }, { className: '5A', grade: 9, students: 30 },
+  { className: '1A', grade: 5, students: 50 },
+  { className: '1B', grade: 5, students: 50 },
+  { className: '4A', grade: 8, students: 30 },
+  { className: '5A', grade: 9, students: 30 },
 ]
 
 test('an activity serves every cell it touches for every grade it is open to; the grades come from its rules', () => {

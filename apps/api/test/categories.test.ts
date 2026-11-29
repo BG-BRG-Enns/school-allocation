@@ -29,9 +29,18 @@ const addCategory = (s: Ready, name: string) => send<Usage>(s, s.anna, 'POST', '
 /** An item as the form sends it back, with `changes` over it. */
 function bodyOf(item: Item, changes: Record<string, unknown> = {}): Record<string, unknown> {
   const body: Record<string, unknown> = {
-    title: item.title, description: item.description, location: item.location, feeCents: item.feeCents, feeNote: item.feeNote, places: item.places,
-    minParticipants: item.minParticipants, cancellableBelowMin: item.cancellableBelowMin, fixedClasses: item.fixedClasses, eligibleGrades: item.eligibleGrades,
-    eligibleClasses: item.eligibleClasses, teachers: item.teachers.map((t) => t.personId),
+    title: item.title,
+    description: item.description,
+    location: item.location,
+    feeCents: item.feeCents,
+    feeNote: item.feeNote,
+    places: item.places,
+    minParticipants: item.minParticipants,
+    cancellableBelowMin: item.cancellableBelowMin,
+    fixedClasses: item.fixedClasses,
+    eligibleGrades: item.eligibleGrades,
+    eligibleClasses: item.eligibleClasses,
+    teachers: item.teachers.map((t) => t.personId),
     sessions: item.sessions.map((session) => ({ startsAt: session.startsAt, endsAt: session.endsAt, ...(session.location ? { location: session.location } : {}) })),
     ...changes,
   }

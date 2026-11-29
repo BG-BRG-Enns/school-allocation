@@ -218,9 +218,15 @@ function render(all: readonly School[]): string {
   table(['Seed', 'Load', 'Limit', 'Pass 1', 'Pass 2', ...rankHead, 'Fallback', 'With a deficit', 'Missing a rule', 'Cancelled'], all.flatMap((x) => x.runs.map((run) => {
     const sum = run.review.summary
     return [
-      String(x.seed), seconds(x.loadMs), `${run.limit} s`, ...[0, 1].map((p) => `${seconds(run.passes[p]?.ms ?? 0)} ${run.passes[p]?.status ?? ''}`),
-      ...rankHead.map((_, i) => sum?.ranks[String(i + 1)] ?? 0), sum?.ranks.fallback ?? 0,
-      sum?.students.withDeficit ?? 0, sum?.students.missingRule ?? 0, run.review.run.cancelledItemIds.length,
+      String(x.seed),
+      seconds(x.loadMs),
+      `${run.limit} s`,
+      ...[0, 1].map((p) => `${seconds(run.passes[p]?.ms ?? 0)} ${run.passes[p]?.status ?? ''}`),
+      ...rankHead.map((_, i) => sum?.ranks[String(i + 1)] ?? 0),
+      sum?.ranks.fallback ?? 0,
+      sum?.students.withDeficit ?? 0,
+      sum?.students.missingRule ?? 0,
+      run.review.run.cancelledItemIds.length,
     ]
   })))
   add('Rows by wish number count assignments to time groups a student ranked; a fallback is a free place given where the wishes ran out. Pass 1 places the lists saved in time; pass 2 keeps them and adds the late lists and the students without one.', '')

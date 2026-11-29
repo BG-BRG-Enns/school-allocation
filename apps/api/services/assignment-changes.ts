@@ -65,7 +65,14 @@ function refuse(problems: MoveProblem[]): void {
 /** Writes the change and what it does to the rows, the row it adds with `source`; the caller checked the move under the lock. */
 async function write(client: Queryable, locked: Locked, move: Move, kind: ChangeKind, source: ChangedSource, reason: string | null, forced: boolean, actor: Actor): Promise<{ id: string, seq: number }> {
   const change = await store.insertChange(client, {
-    runId: locked.run.id, kind, personId: move.personId, fromItemId: kind === 'move' || kind === 'remove' ? move.leaves[0] ?? null : null, toItemId: move.toItemId, reason, forced, changedBy: actor.id,
+    runId: locked.run.id,
+    kind,
+    personId: move.personId,
+    fromItemId: kind === 'move' || kind === 'remove' ? move.leaves[0] ?? null : null,
+    toItemId: move.toItemId,
+    reason,
+    forced,
+    changedBy: actor.id,
   })
   const superseded = await store.supersedeAssignments(client, locked.run.id, move.personId, move.leaves, change.id)
   // Under the campaign's lock the rows checked are the rows found; anything else is a defect, not a refusal.
@@ -88,7 +95,9 @@ async function notify(client: Queryable, context: WindowContext, locked: Locked,
   const explanation = explainStudent(locked.run.snapshot, after, student.personId)
   const template = await readTemplate(client, kind, words.locale)
   const { subject, body } = renderTemplate(template, {
-    first_name: firstNameOf(student.displayName), name: student.displayName, campaign: locked.campaign.name,
+    first_name: firstNameOf(student.displayName),
+    name: student.displayName,
+    campaign: locked.campaign.name,
     link: `${context.baseUrl}/wahlen/${locked.campaign.id}/ergebnis`,
     programme: explanation ? programmeWriter(words).lines(explanation, locked.items).join('\n') || '–' : '–',
     ...(by === null ? {} : { changed_by: words.t.notices.changedBy[by], change: changeText(words.t, locked, move) }),

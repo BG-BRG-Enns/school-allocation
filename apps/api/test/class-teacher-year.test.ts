@@ -87,7 +87,8 @@ test('a class teacher\'s right is the school year\'s: next year\'s teacher of a 
   // The next school year: a roster in which Bernd is 5A's class teacher by the column and Carla a teacher without a class.
   const roster = (teachers: string[]) => [
     'email;given_name;family_name;class;grade;kind;class_teacher_email',
-    `${SARA.email};Sara;Pfnäxthuber;5A;10;student;${BERND.email}`, `${TIM.email};Tim;Gnöxwieser;5A;10;student;${BERND.email}`,
+    `${SARA.email};Sara;Pfnäxthuber;5A;10;student;${BERND.email}`,
+    `${TIM.email};Tim;Gnöxwieser;5A;10;student;${BERND.email}`,
     ...teachers,
   ].join('\n')
   const commit = async (csv: string) => {

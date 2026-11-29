@@ -76,7 +76,8 @@ test('a role grant is revoked, never changed or removed; the audit log is append
   await withClient(db.ownerUrl, async (c) => {
     const { rows: [user] } = await c.query<{ id: string }>('insert into app_user (tid, oid, display_name) values ($1, $2, $3) returning id', [TID, OID, 'Anna'])
     const { rows: [grant] } = await c.query<{ id: string }>(
-      'insert into role_grant (user_id, role, granted_by, reason) values ($1, \'school_admin\', $1, \'test\') returning id', [user?.id],
+      'insert into role_grant (user_id, role, granted_by, reason) values ($1, \'school_admin\', $1, \'test\') returning id',
+      [user?.id],
     )
     const refused = async (sql: string, values: unknown[] = []) => {
       await assert.rejects(c.query(sql, values), (err: unknown) => sqlState(err) === SQLSTATE.objectNotInPrerequisiteState, sql)
@@ -111,10 +112,12 @@ test('a batch is decided once, an entry is resolved once, a binding is closed an
     }
     const { rows: [user] } = await c.query<{ id: string }>('insert into app_user (tid, oid, display_name) values ($1, $2, $3) returning id', [TID, OID, 'Anna'])
     const { rows: [batch] } = await c.query<{ id: string }>(
-      `insert into import_batch (source, school_year, payload_sha256, row_count, triggered_by, diff_summary) values ('csv', '2026/27', repeat('a', 64), 1, $1, '{}') returning id`, [user?.id],
+      `insert into import_batch (source, school_year, payload_sha256, row_count, triggered_by, diff_summary) values ('csv', '2026/27', repeat('a', 64), 1, $1, '{}') returning id`,
+      [user?.id],
     )
     const { rows: [entry] } = await c.query<{ id: string }>(
-      `insert into roster_entry (batch_id, kind, mail, display_name, class_name, grade) values ($1, 'student', 'Sara@schule.example.org', 'Sara', '5A', 9) returning id`, [batch?.id],
+      `insert into roster_entry (batch_id, kind, mail, display_name, class_name, grade) values ($1, 'student', 'Sara@schule.example.org', 'Sara', '5A', 9) returning id`,
+      [batch?.id],
     )
     // The same key twice in one batch, whatever the case of the address.
     await assert.rejects(c.query(`insert into roster_entry (batch_id, kind, mail, display_name, class_name, grade) values ($1, 'teacher', 'sara@schule.example.org', 'Sara', null, null)`, [batch?.id]), (err: unknown) => sqlState(err) === SQLSTATE.uniqueViolation)
@@ -135,7 +138,8 @@ test('a batch is decided once, an entry is resolved once, a binding is closed an
     await refused(`update import_batch set state = 'discarded' where id = $1`, [batch?.id])
 
     const { rows: [binding] } = await c.query<{ id: string }>(
-      `insert into identity_binding (person_id, tid, oid, method, bound_by) values ($1, $2, $3, 'email_match', $4) returning id`, [person?.id, TID, OID, user?.id],
+      `insert into identity_binding (person_id, tid, oid, method, bound_by) values ($1, $2, $3, 'email_match', $4) returning id`,
+      [person?.id, TID, OID, user?.id],
     )
     // One active binding per identity and per person.
     await assert.rejects(c.query(`insert into identity_binding (person_id, tid, oid, method, bound_by) values ($1, $2, $3, 'admin', $4)`, [person?.id, TID, '0000000b-0000-4000-8000-00000000000b', user?.id]), (err: unknown) => sqlState(err) === SQLSTATE.uniqueViolation)
@@ -157,10 +161,12 @@ test('an item past draft is withdrawn rather than removed, keeps its campaign an
     }
     const { rows: [user] } = await c.query<{ id: string }>('insert into app_user (tid, oid, display_name) values ($1, $2, $3) returning id', [TID, OID, 'Anna'])
     const { rows: [campaign] } = await c.query<{ id: string }>(
-      `insert into campaign (kind, name, school_year, project_days, created_by) values ('project_week', 'PW', '2026/27', '{2027-06-21}', $1) returning id`, [user?.id],
+      `insert into campaign (kind, name, school_year, project_days, created_by) values ('project_week', 'PW', '2026/27', '{2027-06-21}', $1) returning id`,
+      [user?.id],
     )
     const { rows: [item] } = await c.query<{ id: string }>(
-      `insert into catalog_item (campaign_id, title, places, proposed_by) values ($1, 'Klettern', 10, $2) returning id`, [campaign?.id, user?.id],
+      `insert into catalog_item (campaign_id, title, places, proposed_by) values ($1, 'Klettern', 10, $2) returning id`,
+      [campaign?.id, user?.id],
     )
     await c.query(`update catalog_item set state = 'proposed' where id = $1`, [item?.id])
     await refused('delete from catalog_item where id = $1', [item?.id])
@@ -219,13 +225,15 @@ test('a database a newer release migrated without raising the schema version is 
   const db = await createTestDatabase(t)
   const lines: string[] = []
   await withClient(db.ownerUrl, (c) => c.query(
-    'insert into schema_migrations (filename, sha256) values ($1, $2)', ['9999_from_the_future.sql', 'f'.repeat(64)],
+    'insert into schema_migrations (filename, sha256) values ($1, $2)',
+    ['9999_from_the_future.sql', 'f'.repeat(64)],
   ))
   assert.deepEqual(await migrate({ databaseUrl: db.ownerUrl, runtimePassword: TEST_RUNTIME_PASSWORD, log: (line) => lines.push(line) }), [])
   assert.ok(lines.some((line) => line.includes('9999_from_the_future.sql') && line.includes('newer release')), lines.join('\n'))
 
   await withClient(db.ownerUrl, (c) => c.query(
-    'insert into schema_migrations (filename, sha256) values ($1, $2)', ['0000_before_the_baseline.sql', 'e'.repeat(64)],
+    'insert into schema_migrations (filename, sha256) values ($1, $2)',
+    ['0000_before_the_baseline.sql', 'e'.repeat(64)],
   ))
   await assert.rejects(migrate({ databaseUrl: db.ownerUrl, runtimePassword: TEST_RUNTIME_PASSWORD }), /0000_before_the_baseline\.sql is missing/)
 })
@@ -243,7 +251,8 @@ test('a migration that raises the schema version stops every release built for l
   const db = await createTestDatabase(t)
   const run = (migrationsDir?: string) => migrate({ databaseUrl: db.ownerUrl, runtimePassword: TEST_RUNTIME_PASSWORD, ...(migrationsDir === undefined ? {} : { migrationsDir }) })
   const versionOf = (filename: string) => withClient(db.ownerUrl, async (c) => (await c.query<{ schema_version: number | null }>(
-    'select schema_version from schema_migrations where filename = $1', [filename],
+    'select schema_version from schema_migrations where filename = $1',
+    [filename],
   )).rows[0]?.schema_version)
   const own = await ownSchema()
   // An index keeps the version; a change older code cannot run on raises it, and a vulnerability fix may be the line alone.

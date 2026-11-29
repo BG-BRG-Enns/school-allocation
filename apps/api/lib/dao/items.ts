@@ -152,8 +152,7 @@ export async function insertItem(db: Queryable, campaignId: string, input: ItemI
     `insert into catalog_item (campaign_id, title, description, location, fee_cents, fee_note, places, min_participants, cancellable_below_min,
                                  fixed_classes, eligible_grades, eligible_classes, proposed_by, companions_wanted)
        values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) returning id`,
-    [campaignId, input.title, input.description, input.location, input.feeCents, input.feeNote, input.places, input.minParticipants, input.cancellableBelowMin,
-      input.fixedClasses, input.eligibleGrades, input.eligibleClasses, caller.id, input.companionsWanted],
+    [campaignId, input.title, input.description, input.location, input.feeCents, input.feeNote, input.places, input.minParticipants, input.cancellableBelowMin, input.fixedClasses, input.eligibleGrades, input.eligibleClasses, caller.id, input.companionsWanted],
   )
   return row === undefined ? undefined : ({ id: row.id })
 }
@@ -167,8 +166,7 @@ export async function updateContent(db: Queryable, id: string, input: ItemInput)
   await db.query(
     `update catalog_item set title = $2, description = $3, location = $4, fee_cents = $5, fee_note = $6, places = $7, min_participants = $8,
               cancellable_below_min = $9, fixed_classes = $10, eligible_grades = $11, eligible_classes = $12, companions_wanted = $13, updated_at = app_now() where id = $1`,
-    [id, input.title, input.description, input.location, input.feeCents, input.feeNote, input.places, input.minParticipants, input.cancellableBelowMin,
-      input.fixedClasses, input.eligibleGrades, input.eligibleClasses, input.companionsWanted],
+    [id, input.title, input.description, input.location, input.feeCents, input.feeNote, input.places, input.minParticipants, input.cancellableBelowMin, input.fixedClasses, input.eligibleGrades, input.eligibleClasses, input.companionsWanted],
   )
 }
 

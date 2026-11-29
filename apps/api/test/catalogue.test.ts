@@ -40,8 +40,11 @@ async function school(t: Parameters<typeof harness>[0]): Promise<Ready> {
   const anna = await signIn(h, ANNA)
   const csv = [
     'email;given_name;family_name;class;grade;kind',
-    `${SARA.email};Sara;Pfnäxthuber;5A;9;student`, `${TIM.email};Tim;Gnöxwieser;5A;9;student`,
-    `${ANNA.email};Anna;Zwexmhofer;;;teacher`, `${BERND.email};Bernd;Pfnöxlhofer;;;teacher`, `${CARLA.email};Carla;Knoxbrunner;;;teacher`,
+    `${SARA.email};Sara;Pfnäxthuber;5A;9;student`,
+    `${TIM.email};Tim;Gnöxwieser;5A;9;student`,
+    `${ANNA.email};Anna;Zwexmhofer;;;teacher`,
+    `${BERND.email};Bernd;Pfnöxlhofer;;;teacher`,
+    `${CARLA.email};Carla;Knoxbrunner;;;teacher`,
   ].join('\n')
   const batch = await send<BatchDetail>(h, anna, 'POST', '/api/admin/roster/csv', { csv, schoolYear: '2026/27' })
   const committed = await send<BatchDetail>(h, anna, 'POST', `/api/admin/roster/batches/${batch.body.id}/commit`)
@@ -137,7 +140,12 @@ test('a teacher proposes within the rules, the organizer returns, approves and p
 
   // The rules, refused with their codes.
   const invalid = await send<{ error: string, problems: { code: string, session?: number }[], unknownTeachers: string[] }>(s, s.bernd, 'POST', url, {
-    title: 'Falsch', places: 5, minParticipants: 10, fixedClasses: ['7C'], cancellableBelowMin: true, teachers: ['00000000-0000-4000-8000-000000000000'],
+    title: 'Falsch',
+    places: 5,
+    minParticipants: 10,
+    fixedClasses: ['7C'],
+    cancellableBelowMin: true,
+    teachers: ['00000000-0000-4000-8000-000000000000'],
     sessions: [{ startsAt: '2027-06-28T09:00:00+02:00', endsAt: '2027-06-28T08:00:00+02:00' }],
   })
   assert.equal(invalid.status, 422)

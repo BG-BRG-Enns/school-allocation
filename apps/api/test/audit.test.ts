@@ -58,8 +58,7 @@ test('concurrent writers to one scope get distinct predecessors: the chain stays
   const db = createDatabase(testDb.runtimeUrl, () => {})
   t.after(() => db.close())
   await Promise.all(Array.from({ length: 8 }, (_, i) =>
-    db.tx((client) => appendAudit(client, { scopeId: SCHOOL_SCOPE, actor: ACTOR, action: 'role.granted', metadata: { i } })),
-  ))
+    db.tx((client) => appendAudit(client, { scopeId: SCHOOL_SCOPE, actor: ACTOR, action: 'role.granted', metadata: { i } }))))
   const events = await readAudit(db, SCHOOL_SCOPE)
   assert.equal(events.length, 8)
   assert.equal(verifyAuditChain(events).valid, true)

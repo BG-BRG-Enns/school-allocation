@@ -65,8 +65,11 @@ test('labelled groups are read with the administrator\'s token, committed as pre
   assert.equal(batch.body.source, 'graph:groups')
   assert.deepEqual(batch.body.summary, { added: 5, removed: 0, changed: 0, unchanged: 0 })
   assert.deepEqual(batch.body.diff.added.map((e) => [e.displayName, e.kind, e.className ?? null, e.oid]), [
-    [SARA.name, 'student', '5A', SARA.oid], [TIM.name, 'student', '5A', TIM.oid],
-    [ANNA.name, 'teacher', null, ANNA.oid], [BERND.name, 'teacher', null, BERND.oid], [CARLA.name, 'teacher', null, CARLA.oid],
+    [SARA.name, 'student', '5A', SARA.oid],
+    [TIM.name, 'student', '5A', TIM.oid],
+    [ANNA.name, 'teacher', null, ANNA.oid],
+    [BERND.name, 'teacher', null, BERND.oid],
+    [CARLA.name, 'teacher', null, CARLA.oid],
   ])
   // The token was for this refresh alone: nothing of it is kept.
   const sessions = await withClient(h.ownerUrl, (c) => c.query<{ n: string }>('select count(*)::text as n from job where kind = \'roster_import_graph\' and outcome = \'succeeded\''))

@@ -178,20 +178,43 @@ export interface Scenario {
 }
 
 const CLASSES: readonly (readonly [string, number, number])[] = [
-  ['1A', 5, 24], ['1B', 5, 24], ['1C', 5, 24], ['1D', 5, 24], ['1E', 5, 24],
-  ['2A', 6, 25], ['2B', 6, 25], ['2C', 6, 25], ['2D', 6, 25],
-  ['3A', 7, 23], ['3B', 7, 23], ['3C', 7, 23], ['3D', 7, 23], ['3E', 7, 23],
-  ['4A', 8, 24], ['4B', 8, 24], ['4C', 8, 24], ['4D', 8, 24],
-  ['5A', 9, 26], ['5B', 9, 26],
-  ['6A', 10, 25], ['6B', 10, 25],
-  ['7A', 11, 23], ['7B', 11, 22], ['7G', 11, 22],
+  ['1A', 5, 24],
+  ['1B', 5, 24],
+  ['1C', 5, 24],
+  ['1D', 5, 24],
+  ['1E', 5, 24],
+  ['2A', 6, 25],
+  ['2B', 6, 25],
+  ['2C', 6, 25],
+  ['2D', 6, 25],
+  ['3A', 7, 23],
+  ['3B', 7, 23],
+  ['3C', 7, 23],
+  ['3D', 7, 23],
+  ['3E', 7, 23],
+  ['4A', 8, 24],
+  ['4B', 8, 24],
+  ['4C', 8, 24],
+  ['4D', 8, 24],
+  ['5A', 9, 26],
+  ['5B', 9, 26],
+  ['6A', 10, 25],
+  ['6B', 10, 25],
+  ['7A', 11, 23],
+  ['7B', 11, 22],
+  ['7G', 11, 22],
 ]
 const LEAVERS: readonly (readonly [string, number, number])[] = [['8A', 12, 18], ['8B', 12, 18]]
 const TEACHER_COUNT = 60
 
 /** The seeded period grid (0001_baseline.sql): start and end of each period. */
 const PERIODS: Record<number, readonly [string, string]> = {
-  1: ['07:35', '08:25'], 2: ['08:30', '09:20'], 3: ['09:25', '10:15'], 4: ['10:30', '11:20'], 5: ['11:25', '12:15'], 6: ['12:20', '13:10'],
+  1: ['07:35', '08:25'],
+  2: ['08:30', '09:20'],
+  3: ['09:25', '10:15'],
+  4: ['10:30', '11:20'],
+  5: ['11:25', '12:15'],
+  6: ['12:20', '13:10'],
 }
 
 /** The registration's attendance frames (SCHOOL.campaign.frames): Monday's sports day is at school from the 2nd to the 6th period. */
@@ -272,9 +295,17 @@ const CATALOGUE: readonly ItemSpec[] = [
   { key: 'mon-helpers', title: 'Helferteam Sporttag', description: 'Stationen betreuen, Zeiten nehmen, Urkunden schreiben: der Sporttag der Unterstufe zählt auf euch.', location: 'Turnsaal-Foyer', sessions: [periods(MONDAY, 2, 6)], grades: UPPER, places: 16, categories: [community], popularity: 0.7, companions: 1 },
   // Monday and Tuesday: the 7th classes away.
   {
-    key: 'mon-tue-7th-trip', title: 'Rad- und Wandertage der 7. Klassen', description: 'Zwei Tage mit dem Rad und zu Fuß, mit Übernachtung in einer Jugendherberge.', location: 'Treffpunkt Haupteingang',
+    key: 'mon-tue-7th-trip',
+    title: 'Rad- und Wandertage der 7. Klassen',
+    description: 'Zwei Tage mit dem Rad und zu Fuß, mit Übernachtung in einer Jugendherberge.',
+    location: 'Treffpunkt Haupteingang',
     sessions: [clock(MONDAY, '07:30', '18:00'), clock(TUESDAY, '08:00', '16:00')],
-    fixed: ['7A', '7B', '7G'], places: 0, feeCents: 8500, feeNote: 'Fahrt, Übernachtung und Verpflegung', categories: [sport, nature], companions: 1,
+    fixed: ['7A', '7B', '7G'],
+    places: 0,
+    feeCents: 8500,
+    feeNote: 'Fahrt, Übernachtung und Verpflegung',
+    categories: [sport, nature],
+    companions: 1,
   },
   // Tuesday: class trips for the 1st classes, full mornings for the 2nd, careers guidance and courses for the 3rd and 4th, courses upstairs.
   { key: 'tue-1a-zoo', title: 'Ausflug in den Tierpark', description: 'Fütterung, Führung und ein Picknick.', location: 'Treffpunkt Haupteingang', sessions: [clock(TUESDAY, '08:00', '13:00')], fixed: ['1A'], places: 0, feeCents: 900, feeNote: 'Fahrt und Eintritt', categories: [nature], companions: 1 },

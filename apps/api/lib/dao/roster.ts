@@ -100,8 +100,15 @@ export async function insertBatch(db: Queryable, input: NewBatch, hash: string, 
        values ($1, case when $10::boolean then 'rejected' else 'pending' end, $2, $3, $4, $5::uuid, $6, $7, $8, $9,
                case when $10::boolean then app_now() end, case when $10::boolean then $5::uuid end) returning id`,
     [
-      input.source, input.schoolYear, hash, input.entries.length, input.triggeredBy.id,
-      current?.id ?? null, JSON.stringify(summary), JSON.stringify(problems), JSON.stringify(warnings),
+      input.source,
+      input.schoolYear,
+      hash,
+      input.entries.length,
+      input.triggeredBy.id,
+      current?.id ?? null,
+      JSON.stringify(summary),
+      JSON.stringify(problems),
+      JSON.stringify(warnings),
       rejected,
     ],
   )
@@ -135,21 +142,24 @@ export async function listKnownPersons(db: Queryable) {
 
 export async function listCurrentAddresses(db: Queryable, current: Batch) {
   const { rows } = await db.query<{ mail: string | null, upn: string | null, person_id: string }>(
-    'select mail, upn, person_id from roster_entry where batch_id = $1 and person_id is not null', [current.id],
+    'select mail, upn, person_id from roster_entry where batch_id = $1 and person_id is not null',
+    [current.id],
   )
   return rows.map((row) => ({ mail: row.mail, upn: row.upn, personId: row.person_id }))
 }
 
 export async function listTenantBindings(db: Queryable, tid: string) {
   const { rows } = await db.query<{ oid: string, person_id: string }>(
-    'select oid::text as oid, person_id from identity_binding where tid = $1 and unbound_at is null', [tid],
+    'select oid::text as oid, person_id from identity_binding where tid = $1 and unbound_at is null',
+    [tid],
   )
   return rows.map((row) => ({ oid: row.oid, personId: row.person_id }))
 }
 
 export async function listEntriesToBind(db: Queryable, batchId: string) {
   const { rows } = await db.query<{ id: string, oid: string | null, mail: string | null, upn: string | null, entry_key: string }>(
-    'select id, oid::text as oid, mail, upn, entry_key from roster_entry where batch_id = $1 order by entry_key', [batchId],
+    'select id, oid::text as oid, mail, upn, entry_key from roster_entry where batch_id = $1 order by entry_key',
+    [batchId],
   )
   return rows.map((row) => ({ id: row.id, oid: row.oid, mail: row.mail, upn: row.upn, entryKey: row.entry_key }))
 }

@@ -20,9 +20,31 @@ test('the same seed gives the same school, another seed another', () => {
 test('600 students in the 25 classes of the plan; 8A and 8B only in the tenant', () => {
   const sizes = Object.fromEntries(s.classes.map((c) => [c.name, c.students.length]))
   assert.deepEqual(sizes, {
-    '1A': 24, '1B': 24, '1C': 24, '1D': 24, '1E': 24, '2A': 25, '2B': 25, '2C': 25, '2D': 25,
-    '3A': 23, '3B': 23, '3C': 23, '3D': 23, '3E': 23, '4A': 24, '4B': 24, '4C': 24, '4D': 24,
-    '5A': 26, '5B': 26, '6A': 25, '6B': 25, '7A': 23, '7B': 22, '7G': 22,
+    '1A': 24,
+    '1B': 24,
+    '1C': 24,
+    '1D': 24,
+    '1E': 24,
+    '2A': 25,
+    '2B': 25,
+    '2C': 25,
+    '2D': 25,
+    '3A': 23,
+    '3B': 23,
+    '3C': 23,
+    '3D': 23,
+    '3E': 23,
+    '4A': 24,
+    '4B': 24,
+    '4C': 24,
+    '4D': 24,
+    '5A': 26,
+    '5B': 26,
+    '6A': 25,
+    '6B': 25,
+    '7A': 23,
+    '7B': 22,
+    '7G': 22,
   })
   assert.equal(studentsOf(s).length, 600)
   assert.deepEqual(s.leavers.map((c) => [c.name, c.grade, c.students.length, c.classTeacher]), [['8A', 12, 18, null], ['8B', 12, 18, null]])

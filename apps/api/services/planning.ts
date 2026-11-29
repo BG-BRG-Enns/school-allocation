@@ -144,7 +144,9 @@ export async function setAvailabilityFor(db: Database, rawId: string, personId: 
     if ((current?.status ?? 'available') === status) return
     await store.writeAvailability(client, person, date, status)
     await appendAudit(client, {
-      scopeId: id, actor: { tid: actor.tid, oid: actor.oid, name: actor.name }, action: 'availability.changed',
+      scopeId: id,
+      actor: { tid: actor.tid, oid: actor.oid, name: actor.name },
+      action: 'availability.changed',
       metadata: { personId: person, date, status },
     })
   })

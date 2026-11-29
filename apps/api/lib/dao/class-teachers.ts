@@ -84,21 +84,24 @@ export async function classStudents(db: Queryable, className: string): Promise<C
 
 export async function countClassStudents(db: Queryable, className: string) {
   const { rows: [row] } = await db.query<{ n: string }>(
-    `select count(*)::text as n from roster_entry e where e.batch_id = ${CURRENT_BATCH_ID} and e.kind = 'student' and e.class_name = $1`, [className],
+    `select count(*)::text as n from roster_entry e where e.batch_id = ${CURRENT_BATCH_ID} and e.kind = 'student' and e.class_name = $1`,
+    [className],
   )
   return Number(row?.n ?? 0)
 }
 
 export async function findRosterTeachers(db: Queryable, wanted: string[]) {
   const { rows } = await db.query<{ person_id: string }>(
-    `select e.person_id from roster_entry e where e.batch_id = ${CURRENT_BATCH_ID} and e.kind = 'teacher' and e.person_id = any($1::uuid[])`, [wanted],
+    `select e.person_id from roster_entry e where e.batch_id = ${CURRENT_BATCH_ID} and e.kind = 'teacher' and e.person_id = any($1::uuid[])`,
+    [wanted],
   )
   return rows.map((row) => ({ personId: row.person_id }))
 }
 
 export async function listAssignments(db: Queryable, schoolYear: string, className: string) {
   const { rows } = await db.query<{ id: string, person_id: string }>(
-    'select id, person_id from class_teacher where school_year = $1 and class_name = $2 and revoked_at is null', [schoolYear, className],
+    'select id, person_id from class_teacher where school_year = $1 and class_name = $2 and revoked_at is null',
+    [schoolYear, className],
   )
   return rows.map((row) => ({ id: row.id, personId: row.person_id }))
 }

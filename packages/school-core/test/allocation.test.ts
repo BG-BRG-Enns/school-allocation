@@ -129,7 +129,14 @@ test('the first pass takes the first window\'s students; the request is determin
   assert.deepEqual(items.get('chess'), { o: 0, max: 1, min: 0, cancellable: false }, 'nothing to fall below: it runs, takers or none')
   const name = (o: number) => compiled.itemIds[o] as string
   assert.deepEqual(compiled.request.conflicts.map(([a, b]) => `${name(a)}/${name(b)}`), [
-    'chess/tabletennis', 'climbing/dance', 'climbing/minigolf', 'dance/minigolf', 'hike/pottery', 'hike/trip', 'museum/trip', 'pottery/trip',
+    'chess/tabletennis',
+    'climbing/dance',
+    'climbing/minigolf',
+    'dance/minigolf',
+    'hike/pottery',
+    'hike/trip',
+    'museum/trip',
+    'pottery/trip',
   ])
   const sara = compiled.request.students[2]
   assert.deepEqual(sara?.required, [{ d: 0, min: 300 }])

@@ -18,7 +18,8 @@ export async function readCampaign(db: Queryable, id: string): Promise<Campaign 
 
 export async function campaignCounts(db: Queryable, id: string): Promise<CampaignCounts> {
   const { rows } = await db.query<{ state: keyof CampaignCounts, n: string }>(
-    'select state, count(*)::text as n from catalog_item where campaign_id = $1 group by state', [id],
+    'select state, count(*)::text as n from catalog_item where campaign_id = $1 group by state',
+    [id],
   )
   const counts: CampaignCounts = { draft: 0, proposed: 0, approved: 0, withdrawn: 0 }
   for (const row of rows) counts[row.state] = Number(row.n)
@@ -135,7 +136,8 @@ export async function insertCampaign(db: Queryable, input: NewCampaign, actor: A
 
 export async function listActiveSessions(db: Queryable, id: string) {
   const { rows } = await db.query<{ starts_at: Date, ends_at: Date }>(
-    `select s.starts_at, s.ends_at from item_session s join catalog_item i on i.id = s.item_id where i.campaign_id = $1 and i.state <> 'withdrawn'`, [id],
+    `select s.starts_at, s.ends_at from item_session s join catalog_item i on i.id = s.item_id where i.campaign_id = $1 and i.state <> 'withdrawn'`,
+    [id],
   )
   return rows.map((row) => ({ startsAt: row.starts_at, endsAt: row.ends_at }))
 }
@@ -144,8 +146,7 @@ export async function updateSettings(db: Queryable, id: string, changes: Campaig
   await db.query(
     `update campaign set name = $2, school_year = $3, project_days = $4::date[], opens_at = $5, closes_at = $6, late_until = $7, swap_from = $8, swap_until = $9,
               wishes_per_group = $10, daily_minimum = $11, show_teachers = $12, reminder_days = $13, place_headroom_percent = $14, lock_new_offers = $15, teachers_see_proposed = $16, updated_at = app_now() where id = $1`,
-    [id, changes.name, changes.schoolYear, changes.projectDays, window.opensAt, window.closesAt, window.lateUntil, window.swapFrom, window.swapUntil,
-      window.wishesPerGroup, JSON.stringify(window.dailyMinimum), window.showTeachers, window.reminderDays, window.placeHeadroomPercent, window.lockNewOffers, window.teachersSeeProposed],
+    [id, changes.name, changes.schoolYear, changes.projectDays, window.opensAt, window.closesAt, window.lateUntil, window.swapFrom, window.swapUntil, window.wishesPerGroup, JSON.stringify(window.dailyMinimum), window.showTeachers, window.reminderDays, window.placeHeadroomPercent, window.lockNewOffers, window.teachersSeeProposed],
   )
 }
 

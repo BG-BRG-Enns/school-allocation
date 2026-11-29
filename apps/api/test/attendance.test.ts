@@ -66,7 +66,10 @@ test('the class teacher records attendance for their class, session by session; 
   assert.equal((await record(carla, tanz, [{ personId: s.saraPerson, status: 'excused' }])).body.recorded, 1, 'corrected')
   const after = await attendance(carla)
   assert.deepEqual(after.body.days.flatMap((d) => d.rows.map((r) => [r.displayName, r.title, r.status, r.note])), [
-    [TIM.name, 'Klettern', null, ''], [SARA.name, 'Tanz', 'excused', ''], [SARA.name, 'Wien', 'absent', 'krank'], [TIM.name, 'Wien', 'excused', ''],
+    [TIM.name, 'Klettern', null, ''],
+    [SARA.name, 'Tanz', 'excused', ''],
+    [SARA.name, 'Wien', 'absent', 'krank'],
+    [TIM.name, 'Wien', 'excused', ''],
   ])
   assert.equal((await readAudit(s.db, id)).filter((e) => e.action === 'attendance.recorded').length, 3)
   const result = await get<{ explanation: { items: unknown[] } }>(s, s.sara, `/api/campaigns/${id}/my-result`)

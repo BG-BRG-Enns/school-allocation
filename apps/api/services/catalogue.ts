@@ -53,7 +53,7 @@ export async function classStatus(db: Database, campaign: Campaign, caller: Call
     const items = (await listItems(client, campaign, caller, true))
       .filter((item) => item.fixedClasses.includes(className) && (item.state === 'approved' || item.state === 'proposed'))
       .map((item) => ({ id: item.id, title: item.title, state: item.state, sessions: item.sessions.map((s) => ({ startsAt: s.startsAt, endsAt: s.endsAt })) }))
-      // Once the window has opened, who has chosen; before, nobody has a list to speak of.
+    // Once the window has opened, who has chosen; before, nobody has a list to speak of.
     const windowOpened = !['draft', 'catalogue', 'published'].includes(campaign.state)
     const states = windowOpened ? new Map((await choiceStates(client, campaign, className)).map((s) => [s.personId, s])) : new Map<string, StudentChoiceState>()
     // From publication on, where each student is, what they miss and what would fill the gap.

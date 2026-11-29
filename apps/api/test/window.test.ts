@@ -143,8 +143,7 @@ test('an organizer enters a ranking on behalf and exempts a student from a class
   assert.deepEqual(exempted.body.groups.map((g) => g.items.map((i) => i.title)), [['Klettern', 'Tanz'], ['Schwimmen'], ['Darts']])
   assert.equal((await send<{ error: string }>(s, s.anna, 'POST', `/api/admin/campaigns/${id}/preassignments/${s.saraPerson}/${s.items.wien}/exempt`, { reason: 'again' })).body.error, 'already_exempted')
   const events = await readAudit(owner, id)
-  assert.deepEqual(events.filter((e) => e.action === 'choice.entered-on-behalf' || e.action === 'preassignment.exempted').map((e) => [e.action, e.metadata.reason]),
-    [['choice.entered-on-behalf', 'Tim war krank'], ['preassignment.exempted', 'Fährt mit den Eltern']])
+  assert.deepEqual(events.filter((e) => e.action === 'choice.entered-on-behalf' || e.action === 'preassignment.exempted').map((e) => [e.action, e.metadata.reason]), [['choice.entered-on-behalf', 'Tim war krank'], ['preassignment.exempted', 'Fährt mit den Eltern']])
 
   // The clock: a reminder the day before the close, once; then the grace week, then the close.
   const dayBefore = new Date('2027-03-07T21:00:00+01:00')
@@ -207,7 +206,11 @@ test('a catalogue change after the opening: a ranked item withdrawn is pruned fr
   // The organizer takes 5A out of the trip: Sara and Tim are exempted and choose for Tuesday.
   const wien = (await get<{ items: Item[] }>(s, s.anna, `/api/campaigns/${id}/items`)).body.items.find((i) => i.id === s.items.wien) as Item
   const edited = await send(s, s.anna, 'PATCH', `/api/items/${s.items.wien}`, {
-    title: wien.title, places: wien.places, fixedClasses: [], cancellableBelowMin: true, teachers: wien.teachers.map((te) => te.personId),
+    title: wien.title,
+    places: wien.places,
+    fixedClasses: [],
+    cancellableBelowMin: true,
+    teachers: wien.teachers.map((te) => te.personId),
     sessions: wien.sessions.map((se) => ({ startsAt: se.startsAt, endsAt: se.endsAt })),
   })
   assert.equal(edited.status, 200, JSON.stringify(edited.body))
@@ -218,7 +221,11 @@ test('a catalogue change after the opening: a ranked item withdrawn is pruned fr
   assert.deepEqual(states.body.students.map((st) => st.state), ['incomplete', 'none'])
   // And back: 5A fixed again, placed again.
   const again = await send(s, s.anna, 'PATCH', `/api/items/${s.items.wien}`, {
-    title: wien.title, places: wien.places, fixedClasses: ['5A'], cancellableBelowMin: false, teachers: wien.teachers.map((te) => te.personId),
+    title: wien.title,
+    places: wien.places,
+    fixedClasses: ['5A'],
+    cancellableBelowMin: false,
+    teachers: wien.teachers.map((te) => te.personId),
     sessions: wien.sessions.map((se) => ({ startsAt: se.startsAt, endsAt: se.endsAt })),
   })
   assert.equal(again.status, 200, JSON.stringify(again.body))
@@ -228,8 +235,12 @@ test('a catalogue change after the opening: a ranked item withdrawn is pruned fr
   // A roster committed while the window is open: Tim moves to 5B and is no longer placed, Uli joins 5A and is.
   const csv = [
     'email;given_name;family_name;class;grade;kind;class_teacher_email',
-    `${SARA.email};Sara;Pfnäxthuber;5A;9;student;${CARLA.email}`, `${TIM.email};Tim;Gnöxwieser;5B;9;student;${CARLA.email}`, `uli@example.org;Uli;Neu;5A;9;student;${CARLA.email}`,
-    `${ANNA.email};Anna;Zwexmhofer;;;teacher;`, `${BERND.email};Bernd;Pfnöxlhofer;;;teacher;`, `${CARLA.email};Carla;Knoxbrunner;;;teacher;`,
+    `${SARA.email};Sara;Pfnäxthuber;5A;9;student;${CARLA.email}`,
+    `${TIM.email};Tim;Gnöxwieser;5B;9;student;${CARLA.email}`,
+    `uli@example.org;Uli;Neu;5A;9;student;${CARLA.email}`,
+    `${ANNA.email};Anna;Zwexmhofer;;;teacher;`,
+    `${BERND.email};Bernd;Pfnöxlhofer;;;teacher;`,
+    `${CARLA.email};Carla;Knoxbrunner;;;teacher;`,
   ].join('\n')
   const batch = await send<BatchDetail>(s, s.anna, 'POST', '/api/admin/roster/csv', { csv, schoolYear: '2026/27' })
   assert.equal((await send(s, s.anna, 'POST', `/api/admin/roster/batches/${batch.body.id}/commit`)).status, 200)

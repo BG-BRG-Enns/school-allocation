@@ -27,11 +27,11 @@ export interface VarNode { kind: 'var', name: string, path: readonly string[], r
 export interface IfNode { kind: 'if', name: string, path: readonly string[], consequent: Node[], alternate: Node[] }
 export type Node = TextNode | VarNode | IfNode
 
-type Tag
-  = | { type: 'var', name: string, path: string[], raw: boolean }
-    | { type: 'open', name: string, path: string[] }
-    | { type: 'else' }
-    | { type: 'close' }
+type Tag =
+  | { type: 'var', name: string, path: string[], raw: boolean }
+  | { type: 'open', name: string, path: string[] }
+  | { type: 'else' }
+  | { type: 'close' }
 
 interface TagToken { kind: 'tag', tag: Tag, start: number, end: number, position: Position }
 interface TextToken { kind: 'text', start: number, end: number }

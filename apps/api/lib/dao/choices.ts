@@ -44,14 +44,16 @@ export async function memberCampaignIds(db: Queryable, personId: string, ids: re
 
 export async function findChoice(db: Queryable, campaign: Campaign, student: CampaignStudent) {
   const { rows: [row] } = await db.query<{ ranking: Ranking, saved_in: 'first' | 'late', version: number }>(
-    'select ranking, saved_in, version from choice where campaign_id = $1 and person_id = $2', [campaign.id, student.personId],
+    'select ranking, saved_in, version from choice where campaign_id = $1 and person_id = $2',
+    [campaign.id, student.personId],
   )
   return row === undefined ? undefined : ({ ranking: row.ranking, savedIn: row.saved_in, version: row.version })
 }
 
 export async function lockChoiceWindow(db: Queryable, campaign: Campaign) {
   const { rows: [row] } = await db.query<{ state: Campaign['state'], closes_at: Date | null, late_until: Date | null, roster_batch_id: string | null }>(
-    'select state, closes_at, late_until, roster_batch_id from campaign where id = $1 for update', [campaign.id],
+    'select state, closes_at, late_until, roster_batch_id from campaign where id = $1 for update',
+    [campaign.id],
   )
   return row === undefined ? undefined : ({ state: row.state, closesAt: row.closes_at, lateUntil: row.late_until, rosterBatchId: row.roster_batch_id })
 }
@@ -81,7 +83,8 @@ export async function lockExemptionWindow(db: Queryable, campaign: Campaign) {
 export async function lockPreAssignment(db: Queryable, campaign: Campaign, personId: string, itemId: string) {
   // A class placement alone: a direct placement is taken back by its activity's teachers, not exempted from.
   const { rows: [row] } = await db.query<{ exempted_at: Date | null }>(
-    'select exempted_at from pre_assignment where campaign_id = $1 and person_id = $2 and item_id = $3 and source = \'class\' for update', [campaign.id, personId, itemId],
+    'select exempted_at from pre_assignment where campaign_id = $1 and person_id = $2 and item_id = $3 and source = \'class\' for update',
+    [campaign.id, personId, itemId],
   )
   return row === undefined ? undefined : ({ exemptedAt: row.exempted_at })
 }
@@ -95,7 +98,8 @@ export async function exemptPreAssignment(db: Queryable, campaign: Campaign, per
 
 export async function listChoices(db: Queryable, campaign: Campaign) {
   const { rows } = await db.query<{ person_id: string, ranking: Ranking, saved_in: 'first' | 'late', updated_at: Date }>(
-    'select person_id, ranking, saved_in, updated_at from choice where campaign_id = $1', [campaign.id],
+    'select person_id, ranking, saved_in, updated_at from choice where campaign_id = $1',
+    [campaign.id],
   )
   return rows.map((row) => ({ personId: row.person_id, ranking: row.ranking, savedIn: row.saved_in, updatedAt: row.updated_at }))
 }
