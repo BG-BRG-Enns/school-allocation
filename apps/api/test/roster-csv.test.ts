@@ -35,7 +35,10 @@ test('a CSV becomes a pending batch with its diff, the commit makes it the roste
   assert.equal(created.body.source, 'csv')
   assert.deepEqual(created.body.summary, { added: 4, removed: 0, changed: 0, unchanged: 0 })
   assert.deepEqual(created.body.diff.added.map((e) => [e.displayName, e.kind, e.className ?? null, e.grade ?? null]), [
-    [SARA.name, 'student', '5A', 9], [TIM.name, 'student', '5A', 9], [ANNA.name, 'teacher', null, null], [BERND.name, 'teacher', null, null],
+    [SARA.name, 'student', '5A', 9],
+    [TIM.name, 'student', '5A', 9],
+    [ANNA.name, 'teacher', null, null],
+    [BERND.name, 'teacher', null, null],
   ])
   assert.equal(created.body.diff.added[0]?.classTeacherMail, ANNA.email)
   // Nothing is in force yet: the roster page says so, and a sign-in binds nobody.
@@ -175,7 +178,9 @@ test('a batch that is not a roster is stored as rejected with the problems; a fi
   assert.equal(unholdable.status, 201, `${JSON.stringify(unholdable.body)}\n${h.logs()}`)
   assert.equal(unholdable.body.state, 'rejected')
   assert.deepEqual(unholdable.body.problems.map((p) => [p.code, p.key]), [
-    ['invalid_name', SARA.email], ['invalid_name', TIM.email], ['invalid_address', 'bernd@schule.example.org'],
+    ['invalid_name', SARA.email],
+    ['invalid_name', TIM.email],
+    ['invalid_address', 'bernd@schule.example.org'],
   ])
 
   const invalid = await send<{ error: string, message: string }>(h, anna, 'POST', '/api/admin/roster/csv', { csv: 'name;phone\nA;1', schoolYear: '2026/27' })
@@ -256,7 +261,9 @@ test('an administrator binds an unmatched account to a person, and rebinding clo
     'identity.bound', // Anna, at her second sign-in
     'identity.bound', // Carla's account → Tim's person, by the administrator
     'identity.bound', // Sara, at sign-in
-    'identity.unbound', 'identity.unbound', 'identity.bound', // the rebind
+    'identity.unbound',
+    'identity.unbound',
+    'identity.bound', // the rebind
   ])
   assert.equal(events.find((e) => e.action === 'identity.bound' && e.metadata.method === 'admin')?.actor.oid, ANNA.oid)
   assert.equal(verifyAuditChain(events).valid, true)

@@ -48,9 +48,18 @@ test('a line that stayed on a newer release says so and points at pinning', () =
 })
 
 const argv = [
-  '--tag=v1.2.0', '--previous=v1.1.0', `--app=${images.app}`, `--postgres=${images.postgres}`, `--solver=${images.solver}`,
-  '--line=v1', '--line-moved=yes', '--line-current=', '--schema-version=1', '--previous-schema-version=1',
-  '--handbook=https://bg-brg-enns.github.io/school-allocation/', '--repository=https://github.com/BG-BRG-Enns/school-allocation',
+  '--tag=v1.2.0',
+  '--previous=v1.1.0',
+  `--app=${images.app}`,
+  `--postgres=${images.postgres}`,
+  `--solver=${images.solver}`,
+  '--line=v1',
+  '--line-moved=yes',
+  '--line-current=',
+  '--schema-version=1',
+  '--previous-schema-version=1',
+  '--handbook=https://bg-brg-enns.github.io/school-allocation/',
+  '--repository=https://github.com/BG-BRG-Enns/school-allocation',
 ]
 
 test('the command line names every value once; numbers become numbers, an empty previous version becomes none', () => {

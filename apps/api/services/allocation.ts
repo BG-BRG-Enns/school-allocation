@@ -137,8 +137,15 @@ export async function startRun(db: Database, deps: AllocationDeps, campaign: Cam
       if (problem.code === 'no_students') throw new ApplicationError('no_students')
     }
     const inserted = await store.insertRun(client, {
-      campaignId: campaign.id, startedBy: actor.id, seed, limits: { deterministicTimePerLevel: limit }, coreVersion: CORE_VERSION, contract: ALLOCATION_CONTRACT,
-      snapshot, snapshotSha256: snapshotHash(snapshot), warnings: check.warnings,
+      campaignId: campaign.id,
+      startedBy: actor.id,
+      seed,
+      limits: { deterministicTimePerLevel: limit },
+      coreVersion: CORE_VERSION,
+      contract: ALLOCATION_CONTRACT,
+      snapshot,
+      snapshotSha256: snapshotHash(snapshot),
+      warnings: check.warnings,
     })
     await updateState(client, campaign.id, 'allocating')
     const auditActor = { tid: actor.tid, oid: actor.oid, name: actor.name }
@@ -172,7 +179,9 @@ async function executeRun(db: Database, deps: AllocationDeps, run: StoredRun): P
       if (current?.state === 'allocating') await updateState(client, run.campaignId, 'review')
       const actor = (await store.actorOfUser(client, run.startedBy.id)) ?? RECOVERY_ACTOR
       await appendAudit(client, {
-        scopeId: run.campaignId, actor, action: 'run.finished',
+        scopeId: run.campaignId,
+        actor,
+        action: 'run.finished',
         metadata: { runId: run.id, seq: run.seq, status: outcome.finish.status, failure: outcome.finish.failure ?? '', cancelled: outcome.finish.cancelled.length, assignments: outcome.rows.length, byJob: true },
       })
       if (current?.state === 'allocating') {

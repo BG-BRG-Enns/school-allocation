@@ -38,7 +38,9 @@ async function school(t: Parameters<typeof harness>[0]): Promise<Ready> {
   const csv = [
     'email;given_name;family_name;class;grade;kind',
     `${SARA.email};Sara;Pfnäxthuber;5A;9;student`,
-    `${ANNA.email};Anna;Zwexmhofer;;;teacher`, `${BERND.email};Bernd;Pfnöxlhofer;;;teacher`, `${CARLA.email};Carla;Knoxbrunner;;;teacher`,
+    `${ANNA.email};Anna;Zwexmhofer;;;teacher`,
+    `${BERND.email};Bernd;Pfnöxlhofer;;;teacher`,
+    `${CARLA.email};Carla;Knoxbrunner;;;teacher`,
   ].join('\n')
   const batch = await send<BatchDetail>(h, anna, 'POST', '/api/admin/roster/csv', { csv, schoolYear: '2026/27' })
   const committed = await send<BatchDetail>(h, anna, 'POST', `/api/admin/roster/batches/${batch.body.id}/commit`)
@@ -187,7 +189,9 @@ test('a teacher an organizer names after the roster froze is named from the rost
   const csv = [
     'email;given_name;family_name;class;grade;kind',
     `${SARA.email};Sara;Pfnäxthuber;5A;9;student`,
-    `${ANNA.email};Anna;Zwexmhofer;;;teacher`, `${BERND.email};Bernd;Pfnöxlhofer;;;teacher`, `${CARLA.email};Carla;Knoxbrunner;;;teacher`,
+    `${ANNA.email};Anna;Zwexmhofer;;;teacher`,
+    `${BERND.email};Bernd;Pfnöxlhofer;;;teacher`,
+    `${CARLA.email};Carla;Knoxbrunner;;;teacher`,
     'dora.neu@schule.example.org;Dora;Neu;;;teacher',
   ].join('\n')
   const batch = await send<BatchDetail>(s, s.anna, 'POST', '/api/admin/roster/csv', { csv, schoolYear: '2026/27' })

@@ -14,7 +14,11 @@ export async function importCsvRoster(db: Database, csv: string, schoolYear: str
     throw new ApplicationError('csv_invalid', parsed.fileProblems.map(describeFileProblem).join('; '))
   }
   return runJob(db, 'roster_import_csv', triggeredBy.id, () => createBatch(db, {
-    source: 'csv', schoolYear, entries: parsed.entries, problems: parsed.problems, triggeredBy,
+    source: 'csv',
+    schoolYear,
+    entries: parsed.entries,
+    problems: parsed.problems,
+    triggeredBy,
   }))
 }
 

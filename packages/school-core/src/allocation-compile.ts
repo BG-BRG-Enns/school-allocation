@@ -276,9 +276,9 @@ export interface AllocationInputProblem {
  * even if every place went to its students (never infeasible: a rule is
  * met where it can be).
  */
-export type AllocationWarning
-  = | { code: 'minimum_out_of_reach', itemId: string, possible: number, minimum: number }
-    | { code: 'rule_out_of_reach', ruleId: string, grade: number, possible: number, needed: number }
+export type AllocationWarning =
+  | { code: 'minimum_out_of_reach', itemId: string, possible: number, minimum: number }
+  | { code: 'rule_out_of_reach', ruleId: string, grade: number, possible: number, needed: number }
 
 export interface AllocationInputCheck {
   problems: AllocationInputProblem[]

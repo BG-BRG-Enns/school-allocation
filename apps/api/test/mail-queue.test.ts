@@ -20,8 +20,13 @@ test('the queue lists every mail without its text, by state and kind; waiting on
   const smtp = await startFakeSmtp()
   t.after(() => smtp.close())
   const env = {
-    ...ADMIN, SMTP_HOST: '127.0.0.1', SMTP_PORT: String(smtp.port), SMTP_SECURE: 'false', SMTP_REQUIRE_TLS: 'false',
-    SMTP_USER: 'wahl', SMTP_PASSWORD_FILE: secretFile('smtp-password', 'test-password\n'),
+    ...ADMIN,
+    SMTP_HOST: '127.0.0.1',
+    SMTP_PORT: String(smtp.port),
+    SMTP_SECURE: 'false',
+    SMTP_REQUIRE_TLS: 'false',
+    SMTP_USER: 'wahl',
+    SMTP_PASSWORD_FILE: secretFile('smtp-password', 'test-password\n'),
     MAIL_FROM: 'SchulWahl <wahl@schule.example.org>',
   }
   // No sender in the harness: what is queued stays queued.

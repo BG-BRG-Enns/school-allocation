@@ -78,7 +78,8 @@ export async function deleteDirectPlacements(db: Queryable, campaignId: string, 
 /** The placement of a student in an activity, locked: what an exemption or its lifting decides on. */
 export async function lockPlacement(db: Queryable, campaignId: string, itemId: string, personId: string) {
   const { rows: [row] } = await db.query<{ source: string, exempted: boolean }>(
-    'select source, exempted_at is not null as exempted from pre_assignment where campaign_id = $1 and item_id = $2 and person_id = $3 for update', [campaignId, itemId, personId],
+    'select source, exempted_at is not null as exempted from pre_assignment where campaign_id = $1 and item_id = $2 and person_id = $3 for update',
+    [campaignId, itemId, personId],
   )
   return row === undefined ? undefined : { source: row.source, exempted: row.exempted }
 }

@@ -8,7 +8,8 @@ export async function scheduledCampaignIds(db: Queryable): Promise<string[]> {
 
 export async function reminderWindow(db: Queryable, id: string) {
   const { rows: [row] } = await db.query<{ state: Campaign['state'], closes_at: Date | null, late_until: Date | null, reminder_days: number }>(
-    'select state, closes_at, late_until, reminder_days from campaign where id = $1', [id],
+    'select state, closes_at, late_until, reminder_days from campaign where id = $1',
+    [id],
   )
   return row === undefined ? undefined : { state: row.state, closesAt: row.closes_at, lateUntil: row.late_until, reminderDays: row.reminder_days }
 }

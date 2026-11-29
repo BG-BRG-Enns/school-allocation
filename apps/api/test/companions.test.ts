@@ -42,8 +42,11 @@ async function school(t: Parameters<typeof harness>[0]): Promise<Ready> {
   const anna0 = await signIn(h, ANNA)
   const csv = [
     'email;given_name;family_name;class;grade;kind',
-    `${SARA.email};Sara;Pfnäxthuber;5A;9;student`, `${TIM.email};Tim;Gnöxwieser;5A;9;student`,
-    `${ANNA.email};Anna;Zwexmhofer;;;teacher`, `${BERND.email};Bernd;Pfnöxlhofer;;;teacher`, `${CARLA.email};Carla;Knoxbrunner;;;teacher`,
+    `${SARA.email};Sara;Pfnäxthuber;5A;9;student`,
+    `${TIM.email};Tim;Gnöxwieser;5A;9;student`,
+    `${ANNA.email};Anna;Zwexmhofer;;;teacher`,
+    `${BERND.email};Bernd;Pfnöxlhofer;;;teacher`,
+    `${CARLA.email};Carla;Knoxbrunner;;;teacher`,
   ].join('\n')
   const batch = await send<BatchDetail>(h, anna0, 'POST', '/api/admin/roster/csv', { csv, schoolYear: '2026/27' })
   const committed = await send<BatchDetail>(h, anna0, 'POST', `/api/admin/roster/batches/${batch.body.id}/commit`)

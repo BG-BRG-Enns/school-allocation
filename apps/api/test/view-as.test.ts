@@ -26,7 +26,8 @@ test('with the view as a teacher a request is answered as for the same person wi
   const anna0 = await signIn(s, ANNA)
   const csv = [
     'email;given_name;family_name;class;grade;kind',
-    `${ANNA.email};Anna;Zwexmhofer;;;teacher`, `${BERND.email};Bernd;Pfnöxlhofer;;;teacher`,
+    `${ANNA.email};Anna;Zwexmhofer;;;teacher`,
+    `${BERND.email};Bernd;Pfnöxlhofer;;;teacher`,
   ].join('\n')
   const batch = await send<BatchDetail>(s, anna0, 'POST', '/api/admin/roster/csv', { csv, schoolYear: '2026/27' })
   const committed = await send<BatchDetail>(s, anna0, 'POST', `/api/admin/roster/batches/${batch.body.id}/commit`)

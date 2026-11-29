@@ -159,7 +159,14 @@ test('a student whose days are covered is still in the pass for a rule, and has 
   assert.deepEqual(pass.personIds, ['ben'])
   const levels = recomputeLevels(pass, [['ben', 'football']])
   assert.deepEqual(Object.fromEntries(levels.map((l) => [l.name, l.value])), {
-    'students_with_deficit': 0, 'deficit_minutes': 0, 'students_missing_rule': 0, 'rule_missing_items': 0, 'rule_missing_minutes': 0, 'over:2000': 0, 'total_cost': 0, 'tiebreak': levels.at(-1)?.value,
+    'students_with_deficit': 0,
+    'deficit_minutes': 0,
+    'students_missing_rule': 0,
+    'rule_missing_items': 0,
+    'rule_missing_minutes': 0,
+    'over:2000': 0,
+    'total_cost': 0,
+    'tiebreak': levels.at(-1)?.value,
   })
 })
 

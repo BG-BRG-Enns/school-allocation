@@ -58,13 +58,17 @@ export async function bindByAdmin(db: Database, input: AdminBinding, actor: Acto
     for (const binding of open) {
       await store.closeBinding(client, binding, actor, input)
       await appendAudit(client, {
-        scopeId: SCHOOL_SCOPE, actor: audit, action: 'identity.unbound',
+        scopeId: SCHOOL_SCOPE,
+        actor: audit,
+        action: 'identity.unbound',
         metadata: { bindingId: binding.id, personId: binding.personId, reason: input.reason },
       })
     }
     const made = await store.insertAdminBinding(client, input, user, actor)
     await appendAudit(client, {
-      scopeId: SCHOOL_SCOPE, actor: audit, action: 'identity.bound',
+      scopeId: SCHOOL_SCOPE,
+      actor: audit,
+      action: 'identity.bound',
       metadata: { bindingId: made?.id ?? null, personId: input.personId, userId: input.userId, method: 'admin', reason: input.reason },
     })
   })

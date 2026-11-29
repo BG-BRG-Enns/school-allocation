@@ -130,11 +130,24 @@ interface FormState {
 /** A plain copy of the form's values, no reactive array of the form among them. */
 function formState(): FormState {
   return JSON.parse(JSON.stringify({
-    title: title.value, description: description.value, location: location.value, feeEuro: feeEuro.value, feeNote: feeNote.value,
-    places: places.value, minParticipants: minParticipants.value, cancellableBelowMin: cancellableBelowMin.value,
-    fixedClasses: fixedClasses.value, eligibleGrades: eligibleGrades.value, eligibleClasses: eligibleClasses.value, categoryIds: categoryIds.value,
-    teachers: teachers.value.map((teacher) => teacher.personId), leadId: leadId.value, companionsWanted: Number(companionsWanted.value),
-    sessions: sessions.value, pendingPlacements: pendingPlacements.value, pendingAbsent: pendingAbsent.value,
+    title: title.value,
+    description: description.value,
+    location: location.value,
+    feeEuro: feeEuro.value,
+    feeNote: feeNote.value,
+    places: places.value,
+    minParticipants: minParticipants.value,
+    cancellableBelowMin: cancellableBelowMin.value,
+    fixedClasses: fixedClasses.value,
+    eligibleGrades: eligibleGrades.value,
+    eligibleClasses: eligibleClasses.value,
+    categoryIds: categoryIds.value,
+    teachers: teachers.value.map((teacher) => teacher.personId),
+    leadId: leadId.value,
+    companionsWanted: Number(companionsWanted.value),
+    sessions: sessions.value,
+    pendingPlacements: pendingPlacements.value,
+    pendingAbsent: pendingAbsent.value,
   })) as FormState
 }
 const unsaved = (): boolean => baseline !== null && JSON.stringify(formState()) !== JSON.stringify(baseline)

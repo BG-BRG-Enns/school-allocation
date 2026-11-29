@@ -58,8 +58,7 @@ test('one claim per spacing, measured from the last one the database holds; the 
   assert.equal(await waitOf(db), null, 'an empty queue: nothing to wait for')
 
   // Queued in the opposite order of their turns, the bulk first.
-  await queue(db, mail('choice_invitation', 1), mail('result_published', 2), mail('class_missing', 3), mail('item_cancelled', 4),
-    mail('swap_confirmed', 5), mail('choice_reminder', 6, { priority: 1 }))
+  await queue(db, mail('choice_invitation', 1), mail('result_published', 2), mail('class_missing', 3), mail('item_cancelled', 4), mail('swap_confirmed', 5), mail('choice_reminder', 6, { priority: 1 }))
   assert.equal(await claimed(db), 'p5@schule.example.org')
   const wait = await waitOf(db)
   assert.ok(wait !== null && wait > SPACING - 50 && wait <= SPACING, String(wait))
@@ -101,7 +100,8 @@ test('a reminder failing transiently while its window ends early expires all the
   t.after(() => owner.close())
   const { rows: [user] } = await owner.query<{ id: string }>('insert into app_user (tid, oid, display_name) values ($1, $2, $3) returning id', [TID, ANNA.oid, ANNA.name])
   const { rows: [campaign] } = await owner.query<{ id: string }>(
-    `insert into campaign (kind, name, school_year, project_days, created_by) values ('project_week', 'PW', '2033/34', '{2034-07-03}', $1) returning id`, [user?.id],
+    `insert into campaign (kind, name, school_year, project_days, created_by) values ('project_week', 'PW', '2033/34', '{2034-07-03}', $1) returning id`,
+    [user?.id],
   )
   const campaignId = campaign?.id ?? assert.fail('no campaign')
   await queue(db, mail('choice_reminder', 1, { campaignId, expiresAt: new Date(MONDAY.getTime() + 7 * 86_400_000).toISOString() }))

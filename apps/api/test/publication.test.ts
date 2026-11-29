@@ -99,7 +99,8 @@ test('a run is published with its cancellations confirmed: results, notices once
   // Bernd out of the roster in force (a new batch without him): his binding and his item stay, his right to the participants does not.
   const roster = (teachers: string[]) => [
     'email;given_name;family_name;class;grade;kind;class_teacher_email',
-    `${SARA.email};Sara;Pfnäxthuber;5A;9;student;${CARLA.email}`, `${TIM.email};Tim;Gnöxwieser;5A;9;student;${CARLA.email}`,
+    `${SARA.email};Sara;Pfnäxthuber;5A;9;student;${CARLA.email}`,
+    `${TIM.email};Tim;Gnöxwieser;5A;9;student;${CARLA.email}`,
     ...teachers,
   ].join('\n')
   const commit = async (csv: string) => {

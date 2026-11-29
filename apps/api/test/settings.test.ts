@@ -40,8 +40,11 @@ async function school(t: Parameters<typeof harness>[0]): Promise<Ready> {
   const anna = await signIn(h, ANNA)
   const csv = [
     'email;given_name;family_name;class;grade;kind;class_teacher_email',
-    `${SARA.email};Sara;Pfnäxthuber;5A;9;student;${CARLA.email}`, `${TIM.email};Tim;Gnöxwieser;5A;9;student;${CARLA.email}`,
-    `${ANNA.email};Anna;Zwexmhofer;;;teacher;`, `${BERND.email};Bernd;Pfnöxlhofer;;;teacher;`, `${CARLA.email};Carla;Knoxbrunner;;;teacher;`,
+    `${SARA.email};Sara;Pfnäxthuber;5A;9;student;${CARLA.email}`,
+    `${TIM.email};Tim;Gnöxwieser;5A;9;student;${CARLA.email}`,
+    `${ANNA.email};Anna;Zwexmhofer;;;teacher;`,
+    `${BERND.email};Bernd;Pfnöxlhofer;;;teacher;`,
+    `${CARLA.email};Carla;Knoxbrunner;;;teacher;`,
   ].join('\n')
   const batch = await send<BatchDetail>(h, anna, 'POST', '/api/admin/roster/csv', { csv, schoolYear: '2026/27' })
   const committed = await send<BatchDetail>(h, anna, 'POST', `/api/admin/roster/batches/${batch.body.id}/commit`)
@@ -155,7 +158,11 @@ test('class teachers come from the roster\'s address column and from the app; a 
 
   // Bernd takes 5A to Vienna: the class page shows it.
   const trip = await send<Item>(s, s.bernd, 'POST', `/api/campaigns/${id}/items`, {
-    title: 'Wien', places: 0, fixedClasses: ['5A'], cancellableBelowMin: false, teachers: [s.berndPerson],
+    title: 'Wien',
+    places: 0,
+    fixedClasses: ['5A'],
+    cancellableBelowMin: false,
+    teachers: [s.berndPerson],
     sessions: [{ startsAt: '2027-06-22T08:00:00+02:00', endsAt: '2027-06-22T18:00:00+02:00' }],
   })
   assert.equal(trip.status, 201, JSON.stringify(trip.body))
@@ -204,8 +211,7 @@ test('the window\'s settings are kept in order and changeable until it opens; th
   const window = { opensAt: '2027-03-01T00:00:00+01:00', closesAt: '2027-03-08T00:00:00+01:00', lateUntil: '2027-03-12T00:00:00+01:00', swapFrom: '2027-03-15T00:00:00+01:00', swapUntil: '2027-03-19T00:00:00+01:00', wishesPerGroup: 5, dailyMinimum: { 9: 240 }, showTeachers: false }
   const set = await send<Campaign>(s, s.anna, 'PATCH', `/api/admin/campaigns/${id}`, { ...setUp, ...window })
   assert.equal(set.status, 200, JSON.stringify(set.body))
-  assert.deepEqual([set.body.opensAt, set.body.lateUntil, set.body.swapUntil, set.body.wishesPerGroup, set.body.dailyMinimum, set.body.showTeachers],
-    ['2027-02-28T23:00:00.000Z', '2027-03-11T23:00:00.000Z', '2027-03-18T23:00:00.000Z', 5, { 9: 240 }, false])
+  assert.deepEqual([set.body.opensAt, set.body.lateUntil, set.body.swapUntil, set.body.wishesPerGroup, set.body.dailyMinimum, set.body.showTeachers], ['2027-02-28T23:00:00.000Z', '2027-03-11T23:00:00.000Z', '2027-03-18T23:00:00.000Z', 5, { 9: 240 }, false])
   // A setting left out stays; the grace week is dropped by sending null.
   const partial = await send<Campaign>(s, s.anna, 'PATCH', `/api/admin/campaigns/${id}`, { ...setUp, lateUntil: null })
   assert.deepEqual([partial.body.opensAt, partial.body.lateUntil, partial.body.wishesPerGroup], ['2027-02-28T23:00:00.000Z', null, 5])
@@ -213,12 +219,19 @@ test('the window\'s settings are kept in order and changeable until it opens; th
   await send(s, s.anna, 'POST', `/api/admin/campaigns/${id}/transition`, { to: 'catalogue' })
   // Bernd proposes a course for the 9th grade on Monday; Carla a trip that takes 5A on Tuesday with two extra places.
   const course = await send<Item>(s, s.bernd, 'POST', `/api/campaigns/${id}/items`, {
-    title: 'Klettern', places: 12, eligibleGrades: [9], teachers: [s.berndPerson],
+    title: 'Klettern',
+    places: 12,
+    eligibleGrades: [9],
+    teachers: [s.berndPerson],
     sessions: [{ startsAt: '2027-06-21T09:00:00+02:00', endsAt: '2027-06-21T13:00:00+02:00' }],
   })
   assert.equal(course.status, 201, JSON.stringify(course.body))
   const trip = await send<Item>(s, s.carla, 'POST', `/api/campaigns/${id}/items`, {
-    title: 'Wien', places: 2, fixedClasses: ['5A'], cancellableBelowMin: false, teachers: [s.carlaPerson],
+    title: 'Wien',
+    places: 2,
+    fixedClasses: ['5A'],
+    cancellableBelowMin: false,
+    teachers: [s.carlaPerson],
     sessions: [{ startsAt: '2027-06-22T08:00:00+02:00', endsAt: '2027-06-22T18:00:00+02:00' }],
   })
   assert.equal(trip.status, 201)

@@ -104,7 +104,9 @@ export async function discardMails(db: Database, selection: DiscardBody, actor: 
     const { discarded, inFlight, byKind } = await discardInOutbox(client, picked)
     if (discarded + inFlight === 0) return { discarded }
     await appendAudit(client, {
-      scopeId: campaignId ?? SCHOOL_SCOPE, actor: { tid: actor.tid, oid: actor.oid, name: actor.name }, action: 'mail.discarded',
+      scopeId: campaignId ?? SCHOOL_SCOPE,
+      actor: { tid: actor.tid, oid: actor.oid, name: actor.name },
+      action: 'mail.discarded',
       metadata: { discarded, inFlight, byKind, ...(campaignId === null ? {} : { campaignId }) },
     })
     return { discarded }

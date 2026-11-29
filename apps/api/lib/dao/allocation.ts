@@ -169,8 +169,16 @@ export async function listChanges(db: Queryable, runId: string): Promise<StoredC
     [runId],
   )
   return rows.map((row) => ({
-    id: row.id, seq: row.seq, kind: row.kind, personId: row.person_id, toItemId: row.to_item_id, leftItemIds: row.left_item_ids, reason: row.reason, forced: row.forced,
-    changedBy: { id: row.changed_by, displayName: row.changed_by_name }, changedAt: row.changed_at.toISOString(),
+    id: row.id,
+    seq: row.seq,
+    kind: row.kind,
+    personId: row.person_id,
+    toItemId: row.to_item_id,
+    leftItemIds: row.left_item_ids,
+    reason: row.reason,
+    forced: row.forced,
+    changedBy: { id: row.changed_by, displayName: row.changed_by_name },
+    changedAt: row.changed_at.toISOString(),
   }))
 }
 

@@ -28,8 +28,11 @@ async function school(t: Parameters<typeof harness>[0]): Promise<Ready> {
   const anna = await signIn(h, ANNA)
   const csv = [
     'email;given_name;family_name;class;grade;kind;class_teacher_email',
-    `${SARA.email};Sara;Pfnäxthuber;5A;9;student;${CARLA.email}`, `${TIM.email};Tim;Gnöxwieser;8B;12;student;${CARLA.email}`,
-    `${ANNA.email};Anna;Zwexmhofer;;;teacher;`, `${BERND.email};Bernd;Pfnöxlhofer;;;teacher;`, `${CARLA.email};Carla;Knoxbrunner;;;teacher;`,
+    `${SARA.email};Sara;Pfnäxthuber;5A;9;student;${CARLA.email}`,
+    `${TIM.email};Tim;Gnöxwieser;8B;12;student;${CARLA.email}`,
+    `${ANNA.email};Anna;Zwexmhofer;;;teacher;`,
+    `${BERND.email};Bernd;Pfnöxlhofer;;;teacher;`,
+    `${CARLA.email};Carla;Knoxbrunner;;;teacher;`,
   ].join('\n')
   const batch = await send<BatchDetail>(h, anna, 'POST', '/api/admin/roster/csv', { csv, schoolYear: '2026/27' })
   const committed = await send<BatchDetail>(h, anna, 'POST', `/api/admin/roster/batches/${batch.body.id}/commit`)
@@ -148,8 +151,7 @@ test('a student of a class left out sees nothing of the registration; the openin
   assert.doesNotMatch(body, /8B/)
   // The close froze the roster. A later list moves Sara to 6A and Tim to 5A: the registration goes by its own roster,
   // so Sara still reads it and Tim still does not; one still following the lists in force goes by them.
-  const moved = ['email;given_name;family_name;class;grade;kind;class_teacher_email', `${SARA.email};Sara;Pfnäxthuber;6A;10;student;`, `${TIM.email};Tim;Gnöxwieser;5A;9;student;`,
-    `${ANNA.email};Anna;Zwexmhofer;;;teacher;`, `${BERND.email};Bernd;Pfnöxlhofer;;;teacher;`, `${CARLA.email};Carla;Knoxbrunner;;;teacher;`].join('\n')
+  const moved = ['email;given_name;family_name;class;grade;kind;class_teacher_email', `${SARA.email};Sara;Pfnäxthuber;6A;10;student;`, `${TIM.email};Tim;Gnöxwieser;5A;9;student;`, `${ANNA.email};Anna;Zwexmhofer;;;teacher;`, `${BERND.email};Bernd;Pfnöxlhofer;;;teacher;`, `${CARLA.email};Carla;Knoxbrunner;;;teacher;`].join('\n')
   const batch = await send<BatchDetail>(s, s.anna, 'POST', '/api/admin/roster/csv', { csv: moved, schoolYear: '2026/27' })
   assert.equal((await send(s, s.anna, 'POST', `/api/admin/roster/batches/${batch.body.id}/commit`)).status, 200)
   const sara = await signIn(s, SARA)

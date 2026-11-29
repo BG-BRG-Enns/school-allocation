@@ -46,9 +46,12 @@ async function school(t: Parameters<typeof harness>[0], env: Record<string, stri
   const anna0 = await signIn(h, ANNA)
   const csv = [
     'email;given_name;family_name;class;grade;kind;class_teacher_email',
-    `${SARA.email};Sara;Pfnäxthuber;5A;9;student;${CARLA.email}`, `${TIM.email};Tim;Gnöxwieser;5A;9;student;${CARLA.email}`,
+    `${SARA.email};Sara;Pfnäxthuber;5A;9;student;${CARLA.email}`,
+    `${TIM.email};Tim;Gnöxwieser;5A;9;student;${CARLA.email}`,
     'mia.unbekannt@schule.example.org;Mia;Unbekannt;6A;10;student;',
-    `${ANNA.email};Anna;Zwexmhofer;;;teacher;`, `${BERND.email};Bernd;Pfnöxlhofer;;;teacher;`, `${CARLA.email};Carla;Knoxbrunner;;;teacher;`,
+    `${ANNA.email};Anna;Zwexmhofer;;;teacher;`,
+    `${BERND.email};Bernd;Pfnöxlhofer;;;teacher;`,
+    `${CARLA.email};Carla;Knoxbrunner;;;teacher;`,
   ].join('\n')
   const batch = await send<BatchDetail>(h, anna0, 'POST', '/api/admin/roster/csv', { csv, schoolYear: '2026/27' })
   const committed = await send<BatchDetail>(h, anna0, 'POST', `/api/admin/roster/batches/${batch.body.id}/commit`)
@@ -75,10 +78,20 @@ async function school(t: Parameters<typeof harness>[0], env: Record<string, stri
     mittwoch: await propose(anna, { title: 'Mittwochskurs', places: 10, sessions: [session(WEDNESDAY, '08:30', '12:15')] }),
   }
   return {
-    ...h, anna, bernd, carla, sara: await signIn(h, SARA), tim: await signIn(h, TIM),
-    annaPerson: person(ANNA.name), berndPerson: person(BERND.name), carlaPerson: person(CARLA.name),
-    saraPerson: person(SARA.name), timPerson: person(TIM.name), miaPerson: person('Mia Unbekannt'),
-    campaign: opened.body, items,
+    ...h,
+    anna,
+    bernd,
+    carla,
+    sara: await signIn(h, SARA),
+    tim: await signIn(h, TIM),
+    annaPerson: person(ANNA.name),
+    berndPerson: person(BERND.name),
+    carlaPerson: person(CARLA.name),
+    saraPerson: person(SARA.name),
+    timPerson: person(TIM.name),
+    miaPerson: person('Mia Unbekannt'),
+    campaign: opened.body,
+    items,
   }
 }
 
@@ -309,8 +322,11 @@ test('a class activity\'s teachers keep its list of who does not take part, with
   // The changes say what they were, in place of a reason; the student is told by whom.
   const changes = (await owner.query<{ kind: string, reason: string | null }>('select c.kind, c.reason from assignment_change c join allocation_run r on r.id = c.run_id where r.campaign_id = $1 order by c.seq', [id])).rows
   assert.deepEqual(changes.map((c) => [c.kind, c.reason]), [
-    ['move', 'Zurück in der Klassenaktivität'], ['remove', 'Nimmt an der Klassenaktivität nicht teil'], ['move', 'Von einer Lehrkraft der Aktivität direkt eingeteilt'],
-    ['remove', 'Von einer Lehrkraft der Aktivität ausgetragen'], ['place', 'Von einer Lehrkraft der Aktivität direkt eingeteilt'],
+    ['move', 'Zurück in der Klassenaktivität'],
+    ['remove', 'Nimmt an der Klassenaktivität nicht teil'],
+    ['move', 'Von einer Lehrkraft der Aktivität direkt eingeteilt'],
+    ['remove', 'Von einer Lehrkraft der Aktivität ausgetragen'],
+    ['place', 'Von einer Lehrkraft der Aktivität direkt eingeteilt'],
   ])
   const told = (await owner.query<{ body: string }>('select body from outbox_mail where campaign_id = $1 and kind = \'assignment_changed\' and person_id = $2 order by created_at', [id, s.saraPerson])).rows
   assert.equal(told.length, 3)
@@ -330,7 +346,8 @@ test('a class activity\'s teachers keep its list of who does not take part, with
   const saraBeside = (await get<MyResultResponse>(s, s.sara, `/api/campaigns/${id}/my-result`)).body.explanation.items.map((e) => e.itemId)
   assert.deepEqual([s.items.wien, s.items.werkstatt, s.items.mittwoch].map((itemId) => saraBeside.includes(itemId)), [true, true, false])
   assert.deepEqual((await owner.query<{ kind: string, reason: string | null }>('select c.kind, c.reason from assignment_change c join allocation_run r on r.id = c.run_id where r.campaign_id = $1 order by c.seq offset 5', [id])).rows.map((c) => [c.kind, c.reason]), [
-    ['place', 'Von einer Lehrkraft der Aktivität direkt eingeteilt'], ['move', 'Zurück in der Klassenaktivität'],
+    ['place', 'Von einer Lehrkraft der Aktivität direkt eingeteilt'],
+    ['move', 'Zurück in der Klassenaktivität'],
   ])
   // A student the run gave the workshop (Tim, by a fallback, who saved no list; the longer of Tuesday's two): not placed directly, so not the teacher's to take off here; placed by its teacher, the row is the teacher's, fixed, under "Direkt eingeteilt"; a placement, not a move.
   const given = (await owner.query<{ person_id: string, source: string }>('select a.person_id, a.source from assignment a join allocation_run r on r.id = a.run_id where r.campaign_id = $1 and a.item_id = $2 and a.superseded_by is null and a.source <> \'fixed\'', [id, s.items.werkstatt])).rows
@@ -354,9 +371,13 @@ test('a class activity\'s teachers keep its list of who does not take part, with
 
   const acts = (await readAudit(owner, id)).filter((e) => e.action === 'preassignment.exempted' || e.action === 'preassignment.exemption-lifted').map((e) => [e.action, e.metadata.personId, e.metadata.reason ?? null])
   assert.deepEqual(acts, [
-    ['preassignment.exempted', s.timPerson, null], ['preassignment.exemption-lifted', s.timPerson, null], ['preassignment.exempted', s.timPerson, null],
-    ['preassignment.exemption-lifted', s.timPerson, null], ['preassignment.exempted', s.timPerson, null],
+    ['preassignment.exempted', s.timPerson, null],
+    ['preassignment.exemption-lifted', s.timPerson, null],
+    ['preassignment.exempted', s.timPerson, null],
+    ['preassignment.exemption-lifted', s.timPerson, null],
+    ['preassignment.exempted', s.timPerson, null],
     // The closed week's two acts.
-    ['preassignment.exemption-lifted', s.timPerson, null], ['preassignment.exempted', s.timPerson, null],
+    ['preassignment.exemption-lifted', s.timPerson, null],
+    ['preassignment.exempted', s.timPerson, null],
   ])
 })

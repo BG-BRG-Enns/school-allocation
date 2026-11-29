@@ -55,7 +55,9 @@ export async function applyAvailabilityImport(db: Database, rawId: string, csv: 
       if (write.note !== undefined || write.leadDuty !== undefined) await detailStore.writeDetail(client, personId, { shortName: write.current.shortName, note: write.note === undefined ? write.current.note : write.note, leadDuty: write.leadDuty === undefined ? write.current.leadDuty : write.leadDuty })
     }
     await appendAudit(client, {
-      scopeId: id, actor: { tid: actor.tid, oid: actor.oid, name: actor.name }, action: 'availability.imported',
+      scopeId: id,
+      actor: { tid: actor.tid, oid: actor.oid, name: actor.name },
+      action: 'availability.imported',
       metadata: { sha256: createHash('sha256').update(csv).digest('hex'), teachers: preview.teachers.length, days: preview.days.length, changedDays: preview.changedDays, changedNotes: preview.changedNotes, changedLeadDuty: preview.changedLeadDuty, skipped },
     })
     return { changedDays: preview.changedDays, changedNotes: preview.changedNotes, changedLeadDuty: preview.changedLeadDuty, skipped }

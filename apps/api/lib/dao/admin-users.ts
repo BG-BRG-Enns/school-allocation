@@ -62,7 +62,8 @@ export async function countOtherAdmins(db: Queryable, withoutUserId: string) {
 
 export async function findAdminGrant(db: Queryable, userId: string) {
   const { rowCount } = await db.query(
-    `select 1 from role_grant where user_id = $1 and role = 'school_admin' and campaign_id is null and revoked_at is null`, [userId],
+    `select 1 from role_grant where user_id = $1 and role = 'school_admin' and campaign_id is null and revoked_at is null`,
+    [userId],
   )
   return rowCount ?? 0
 }
@@ -102,7 +103,8 @@ export async function insertGrant(db: Queryable, userId: string, role: string, a
 
 export async function lockGrant(db: Queryable, grantId: string) {
   const { rows: [row] } = await db.query<{ user_id: string, role: string, revoked: boolean }>(
-    'select user_id, role, revoked_at is not null as revoked from role_grant where id = $1 and campaign_id is null for update', [grantId],
+    'select user_id, role, revoked_at is not null as revoked from role_grant where id = $1 and campaign_id is null for update',
+    [grantId],
   )
   return row === undefined ? undefined : ({ userId: row.user_id, role: row.role, revoked: row.revoked })
 }
