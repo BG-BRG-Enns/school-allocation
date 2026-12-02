@@ -17,6 +17,11 @@ test('a teacher is listed under the last word of the name, then by the whole nam
   const teacher = (displayName: string, personId = displayName) => ({ displayName, personId })
   const list = [teacher('Zoe Auer'), teacher('Bernd Öller'), teacher('Anna Auer'), teacher('Carla Maier', 'b'), teacher('Carla Maier', 'a'), teacher('Dora Ortner')]
   assert.deepEqual([...list].sort(compareBySurname).map((t) => `${t.displayName} ${t.personId}`), [
-    'Anna Auer Anna Auer', 'Zoe Auer Zoe Auer', 'Carla Maier a', 'Carla Maier b', 'Bernd Öller Bernd Öller', 'Dora Ortner Dora Ortner',
+    'Anna Auer Anna Auer',
+    'Zoe Auer Zoe Auer',
+    'Carla Maier a',
+    'Carla Maier b',
+    'Bernd Öller Bernd Öller',
+    'Dora Ortner Dora Ortner',
   ])
 })
