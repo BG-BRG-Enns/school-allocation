@@ -104,9 +104,13 @@ test('a stretch of the frame too short for the day\'s minimum length needs no pl
   const course = open(10, [session(MONDAY, '08:30', '12:15')], { eligibleClasses: ['1B'], placed: [{ className: '1B', personId: 'b', beside: false }] })
   assert.deepEqual(grade5([trip, course])?.at(-1), [21, 19])
   assert.deepEqual(grade5([trip, { ...course, sessions: [session(MONDAY, '08:30', '11:20')] }])?.at(-1), [20, 20])
-  // An activity in a short stretch of 1A offers 1A nothing there: its places go to 1B.
+  // A course in the 6th period, accepted before the minimum was raised, stays and 1A may rank it: with it there the 6th counts for 1A again, the 2nd still does not.
   const sixth = open(10, [session(MONDAY, '12:20', '13:10')], { eligibleGrades: [5] })
-  assert.deepEqual(demandByDay([day], classes, [trip, sixth])[0]?.grades[0]?.cells.at(-1), { period: 6, fixed: 20, needing: 20, offered: 10 })
+  assert.deepEqual(demandByDay([day], classes, [trip, sixth])[0]?.grades[0]?.cells.map((c) => [c.needing, c.offered]), [[20, 0], [20, 0], [20, 0], [20, 0], [40, 10]])
+  // One 1A may not rank changes nothing for 1A, nor does one without places, nor one that overlaps the trip.
+  for (const other of [{ ...sixth, eligibleGrades: [], eligibleClasses: ['1B'] }, { ...sixth, places: 0 }, { ...sixth, sessions: [session(MONDAY, '11:25', '13:10')] }]) {
+    assert.equal(demandByDay([day], classes, [trip, other])[0]?.grades[0]?.cells.at(-1)?.needing, 20)
+  }
 })
 
 test('an activity overlapping a class\'s class activity offers that class nothing, in any cell: its students never rank it', () => {
