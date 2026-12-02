@@ -5,7 +5,7 @@
 // availability here until the registration is archived; the read-only role
 // reads along.
 
-import { AVAILABILITY_STATUSES } from '@school-allocation/school-core'
+import { AVAILABILITY_STATUSES, compareBySurname } from '@school-allocation/school-core'
 import { computed, onMounted, ref, watch } from 'vue'
 import Collapsible from '../components/Collapsible.vue'
 import ListFilter from '../components/ListFilter.vue'
@@ -29,7 +29,25 @@ const teacherFields: FilterField[] = [
   { key: 'restricted', kind: 'check', label: t.filters.onlyRestricted },
   { key: 'text', kind: 'text', label: t.filters.nameOrShortName },
 ]
-const teachersShown = filtered(() => planning.value?.teachers ?? [], teacherFilter, (teacher, f) => (f.restricted !== true || teacher.days.some((day) => day.status !== 'available')) && matchesText([teacher.displayName, teacher.shortName], f.text))
+const teachersFiltered = filtered(() => planning.value?.teachers ?? [], teacherFilter, (teacher, f) => (f.restricted !== true || teacher.days.some((day) => day.status !== 'available')) && matchesText([teacher.displayName, teacher.shortName], f.text))
+
+// The order of the table: by surname unless a head says otherwise; a day's head sorts by the availability on it,
+// the short ones first, then by surname. The same head again turns the order round. The column is 'name' or a day's date.
+const sortBy = ref<{ column: string, descending: boolean }>({ column: 'name', descending: false })
+const STATUS_RANK: Readonly<Record<AvailabilityStatus, number>> = { unavailable: 0, if_needed: 1, available: 2 }
+function onSort(column: string): void {
+  sortBy.value = { column, descending: sortBy.value.column === column && !sortBy.value.descending }
+}
+function ariaSort(column: string): 'ascending' | 'descending' | 'none' {
+  if (sortBy.value.column !== column) return 'none'
+  return sortBy.value.descending ? 'descending' : 'ascending'
+}
+const teachersShown = computed(() => {
+  const { column, descending } = sortBy.value
+  const rank = (teacher: Teacher) => STATUS_RANK[teacher.days.find((day) => day.date === column)?.status ?? 'available']
+  const sign = descending ? -1 : 1
+  return [...teachersFiltered.value].sort((a, b) => sign * ((column === 'name' ? 0 : rank(a) - rank(b)) || compareBySurname(a, b)))
+})
 
 usePageTitle(() => t.common.page.planning)
 const planning = ref<PlanningResponse | null>(null)
@@ -45,7 +63,8 @@ onMounted(() => loading.run(async () => {
 const mayOrganize = computed(() => (session.value?.roles ?? []).some((role) => role === 'campaign_organizer' || role === 'school_admin'))
 const editable = computed(() => mayOrganize.value && (planning.value?.editable ?? false))
 
-type Day = PlanningResponse['teachers'][number]['days'][number]
+type Teacher = PlanningResponse['teachers'][number]
+type Day = Teacher['days'][number]
 
 /** The activities as "3. Klettern, 7. Wien". */
 function named(items: Day['leads']): string {
@@ -219,15 +238,33 @@ const previewChanges = computed(() => (preview.value?.changedDays ?? 0) > 0 || (
       >
         <thead>
           <tr>
-            <th scope="col">
-              {{ t.common.field.name }}
+            <th
+              scope="col"
+              :aria-sort="ariaSort('name')"
+            >
+              <button
+                type="button"
+                class="sort"
+                :title="t.planning.sortBy(t.common.field.name)"
+                @click="onSort('name')"
+              >
+                {{ t.common.field.name }}
+              </button>
             </th>
             <th
               v-for="date in planning.days"
               :key="date"
               scope="col"
+              :aria-sort="ariaSort(date)"
             >
-              {{ formatDay(date) }}
+              <button
+                type="button"
+                class="sort"
+                :title="t.planning.sortBy(formatDay(date))"
+                @click="onSort(date)"
+              >
+                {{ formatDay(date) }}
+              </button>
             </th>
           </tr>
         </thead>

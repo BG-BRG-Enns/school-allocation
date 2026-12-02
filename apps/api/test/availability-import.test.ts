@@ -133,7 +133,7 @@ test('rows naming someone the registration does not know, an address and an abbr
   assert.equal(applied.body.skipped, 5)
   assert.equal(applied.body.changedDays, 1)
   const planning = await get<PlanningResponse>(s, s.anna, `/api/admin/campaigns/${s.campaign}/planning`)
-  assert.deepEqual(planning.body.teachers.map((x) => [x.displayName, x.days.map((d) => d.status)]), [[ANNA.name, ['available', 'available']], [BERND.name, ['unavailable', 'available']], [CARLA.name, ['available', 'available']]])
+  assert.deepEqual(planning.body.teachers.map((x) => [x.displayName, x.days.map((d) => d.status)]), [[CARLA.name, ['available', 'available']], [BERND.name, ['unavailable', 'available']], [ANNA.name, ['available', 'available']]], 'by surname: Knoxbrunner, Pfnöxlhofer, Zwexmhofer')
   // A file whose rows all have a problem has nothing to apply.
   const refused = await send<{ error: string, problems: unknown[] }>(s, s.anna, 'POST', url, { csv: 'email;MO\nnobody@schule.example.org;N\n' })
   assert.equal(refused.status, 422)
