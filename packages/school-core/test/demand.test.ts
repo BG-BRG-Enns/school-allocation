@@ -89,6 +89,26 @@ test('a framed day is counted per period: an activity counts in every period it 
   assert.deepEqual(withTrip?.grades[0]?.cells.map((c) => [c.fixed, c.needing]), [[50, 50], [50, 50], [50, 50], [0, 100], [0, 100]])
 })
 
+test('a stretch of the frame too short for the day\'s minimum length needs no place: no activity fits there', () => {
+  // Frame 2–6, a minimum of 100 minutes; 1A is on a trip from the 3rd to the 5th period: the 2nd (08:30–09:25) and the 6th (12:15–13:10) leave it 55 minutes.
+  const day: DemandDay = { ...framed(MONDAY, 2, 6), minimumMinutes: 100 }
+  const trip = open(0, [session(MONDAY, '09:25', '12:15')], { fixedClasses: ['1A'] })
+  const grade5 = (items: OfferedItem[], days = [day]) => demandByDay(days, classes, items)[0]?.grades[0]?.cells.map((c) => [c.fixed, c.needing])
+  assert.deepEqual(grade5([trip]), [[20, 20], [20, 20], [20, 20], [20, 20], [20, 20]], '1A needs nothing on the day, 1B everywhere')
+  assert.deepEqual(grade5([trip], [framed(MONDAY, 2, 6)]), [[0, 40], [20, 20], [20, 20], [20, 20], [0, 40]], 'without a minimum the 2nd and the 6th still count')
+  assert.deepEqual(grade5([{ ...trip, sessions: [session(MONDAY, '10:30', '12:15')] }]), [[0, 40], [0, 40], [20, 20], [20, 20], [20, 20]], 'from the 4th, 08:30–10:30 is long enough')
+  // Who is out of the trip needs places the whole day, as the rest of 1B.
+  const away = { ...trip, away: [{ className: '1A', personId: 'a' }] }
+  assert.deepEqual(grade5([away]), [[19, 21], [19, 21], [19, 21], [19, 21], [19, 21]])
+  // A student of 1B placed into a course over the 2nd to the 5th period is free in the 6th for 55 minutes; one placed into the 2nd to the 4th for 110.
+  const course = open(10, [session(MONDAY, '08:30', '12:15')], { eligibleClasses: ['1B'], placed: [{ className: '1B', personId: 'b', beside: false }] })
+  assert.deepEqual(grade5([trip, course])?.at(-1), [21, 19])
+  assert.deepEqual(grade5([trip, { ...course, sessions: [session(MONDAY, '08:30', '11:20')] }])?.at(-1), [20, 20])
+  // An activity in a short stretch of 1A offers 1A nothing there: its places go to 1B.
+  const sixth = open(10, [session(MONDAY, '12:20', '13:10')], { eligibleGrades: [5] })
+  assert.deepEqual(demandByDay([day], classes, [trip, sixth])[0]?.grades[0]?.cells.at(-1), { period: 6, fixed: 20, needing: 20, offered: 10 })
+})
+
 test('an activity overlapping a class\'s class activity offers that class nothing, in any cell: its students never rank it', () => {
   // 1A is on a trip in the 2nd period; a course over the 2nd to the 5th period overlaps it, so 1A is never offered it, back from the trip or not.
   const trip = open(0, [session(MONDAY, '08:30', '09:20')], { fixedClasses: ['1A'] })

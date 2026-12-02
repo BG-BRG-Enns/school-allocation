@@ -13,7 +13,11 @@
 // computed in the school's zone. A class's students never rank an activity
 // that overlaps one of their class activities (choices.ts offeredTo), so
 // such an activity offers that class nothing, in any cell, even where the
-// class is back from its trip.
+// class is back from its trip. Nor does a student need a place in a free
+// stretch of the day too short for any activity: every activity a student
+// may be offered reaches the day's minimum length inside the window
+// (catalogue.ts lengthStandings), so 2nd period free before a class trip
+// from the 3rd, with a minimum of 100 minutes, needs no place.
 
 import { overlaps } from './catalogue.ts'
 import type { Period } from './periods.ts'
@@ -74,11 +78,13 @@ export interface DemandDay {
   date: string
   frame: Frame | null
   cells: readonly DemandCell[]
+  /** The day's minimum length of an activity, in minutes (campaign_day.min_activity_minutes); left out or null: none. */
+  minimumMinutes?: number | null
 }
 
 export interface CellDemand {
   period: number | null
-  /** Students of the grade in a class activity touching this cell. */
+  /** Students of the grade who need no place in this cell: in a class activity touching it, placed directly, or free there for less than the day's minimum length. */
   fixed: number
   /** students − fixed: who needs a place in this cell. */
   needing: number
@@ -166,7 +172,7 @@ export function demandByDay(days: readonly DemandDay[], classes: readonly ClassS
   const grades = [...new Set(classes.map((c) => c.grade))].sort((a, b) => a - b)
   const classActivities = classActivitiesOf(classes, items)
   return days.map((day) => {
-    const cells = day.cells.map((cell) => cellDemand(cell, classes, items.filter((item) => touches(item, cell)), classActivities, items))
+    const cells = day.cells.map((cell) => cellDemand(cell, classes, items.filter((item) => touches(item, cell)), classActivities, items, gapsOf(day)))
     return {
       date: day.date,
       frame: day.frame,
@@ -206,7 +212,7 @@ export function itemShares(days: readonly DemandDay[], classes: readonly ClassSi
   const shares: ItemShare[] = []
   for (const day of days) {
     for (const cell of day.cells) {
-      const { byItem } = cellDemand(cell, classes, items.filter((item) => touches(item, cell)), classActivities, items)
+      const { byItem } = cellDemand(cell, classes, items.filter((item) => touches(item, cell)), classActivities, items, gapsOf(day))
       for (const [item, perClass] of byItem) {
         for (const grade of [...new Set(classes.map((c) => c.grade))].sort((a, b) => a - b)) {
           const places = classes.filter((c) => c.grade === grade).reduce((sum, c) => sum + (perClass.get(c.className) ?? 0), 0)
@@ -223,9 +229,59 @@ function classActivitiesOf(classes: readonly ClassSize[], items: readonly Offere
   return new Map(classes.map((c) => [c.className, items.filter((item) => item.fixedClasses.includes(c.className))]))
 }
 
+/** A day's window, its cells from the first's start to the last's end, and its minimum length, both in epoch milliseconds. */
+interface Gaps {
+  startMs: number
+  endMs: number
+  minimumMs: number
+}
+
+function gapsOf(day: DemandDay): Gaps {
+  const first = day.cells[0]
+  const last = day.cells.at(-1)
+  return { startMs: first?.startMs ?? 0, endMs: last?.endMs ?? 0, minimumMs: Math.max(0, day.minimumMinutes ?? 0) * 60_000 }
+}
+
+/**
+ * Whether a cell lies in a free stretch too short for any activity, for a
+ * student held by `busy` (the sessions of the class activities they are in
+ * and the activities they are placed into): from the end of what holds them
+ * before the cell, or the window's start, to the start of what holds them
+ * after it, or the window's end. Never for a cell they are held in. Each
+ * stretch is judged alone: an activity in two sessions, one in each of two
+ * short stretches, could reach the minimum together (lengthStandings sums a
+ * day's sessions) and is not reckoned with.
+ */
+function tooShort(cell: DemandCell, busy: readonly { startMs: number, endMs: number }[], gaps: Gaps): boolean {
+  if (gaps.minimumMs === 0 || busy.some((span) => overlaps(span, cell))) return false
+  const startMs = Math.max(gaps.startMs, ...busy.filter((span) => span.endMs <= cell.startMs).map((span) => span.endMs))
+  const endMs = Math.min(gaps.endMs, ...busy.filter((span) => span.startMs >= cell.endMs).map((span) => span.startMs))
+  return endMs - startMs < gaps.minimumMs
+}
+
+/**
+ * Of one class, who is free in the cell for less than the day's minimum
+ * length: the students named nowhere (`bulk`, held by every class activity
+ * of the class) as one, and by id those out of one of its class activities
+ * or placed directly, each held by what they are in.
+ */
+function shortOf(c: ClassSize, cell: DemandCell, classActivities: readonly OfferedItem[], catalogue: readonly OfferedItem[], gaps: Gaps): { bulk: boolean, named: number, ids: Set<string> } {
+  if (gaps.minimumMs === 0) return { bulk: false, named: 0, ids: new Set() }
+  const away = classActivities.flatMap((activity) => (activity.away ?? []).filter((a) => a.className === c.className).map((a) => a.personId))
+  const placed = catalogue.flatMap((item) => (item.placed ?? []).filter((p) => p.className === c.className).map((p) => p.personId))
+  const named = new Set([...away, ...placed])
+  const ids = new Set([...named].filter((personId) => tooShort(cell, [
+    ...classActivities.filter((activity) => !(activity.away ?? []).some((a) => a.personId === personId)).flatMap((activity) => activity.sessions),
+    ...catalogue.filter((item) => (item.placed ?? []).some((p) => p.personId === personId)).flatMap((item) => item.sessions),
+  ], gaps)))
+  return { bulk: tooShort(cell, classActivities.flatMap((activity) => activity.sessions), gaps), named: named.size, ids }
+}
+
 /** Per class of one cell: who still needs a place, and the places offered them, over the items touching the cell; and per item its share per class. */
-function cellDemand(cell: DemandCell, classes: readonly ClassSize[], inCell: readonly OfferedItem[], classActivities: ReadonlyMap<string, readonly OfferedItem[]>, catalogue: readonly OfferedItem[]): { period: number | null, needing: Map<string, number>, offered: Map<string, number>, byItem: Map<OfferedItem, Map<string, number>> } {
+function cellDemand(cell: DemandCell, classes: readonly ClassSize[], inCell: readonly OfferedItem[], classActivities: ReadonlyMap<string, readonly OfferedItem[]>, catalogue: readonly OfferedItem[], gaps: Gaps): { period: number | null, needing: Map<string, number>, offered: Map<string, number>, byItem: Map<OfferedItem, Map<string, number>> } {
   const fixedClasses = new Set(inCell.flatMap((item) => item.fixedClasses))
+  // Who is free here for less than the day's minimum length needs no place here: no activity fits.
+  const short = new Map(classes.map((c) => [c.className, shortOf(c, cell, classActivities.get(c.className) ?? [], catalogue, gaps)]))
   // Of a class in a class activity here, only those not in it need a place; of any class, whoever is placed directly
   // into an activity here needs none (beside a class activity they are counted with their class already).
   // Each student once, however many activities of the cell name them: a day counted whole has a morning and an afternoon.
@@ -234,10 +290,12 @@ function cellDemand(cell: DemandCell, classes: readonly ClassSize[], inCell: rea
   const needing = new Map(classes.map((c) => {
     const fixed = fixedClasses.has(c.className)
     const placed = placedOf(c.className, fixed)
-    if (!fixed) return [c.className, Math.max(0, c.students - placed.size)]
+    const { bulk, named, ids } = short.get(c.className) ?? { bulk: false, named: 0, ids: new Set<string>() }
+    const unplacedShort = [...ids].filter((personId) => !placed.has(personId)).length
+    if (!fixed) return [c.className, Math.max(0, c.students - placed.size - unplacedShort - (bulk ? Math.max(0, c.students - named) : 0))]
     // Of a class in a class activity here, only those out of it can need a place, and of them those not placed.
     const away = awayOf(c.className)
-    return [c.className, Math.min(c.students, [...away].filter((personId) => !placed.has(personId)).length)]
+    return [c.className, Math.min(c.students, [...away].filter((personId) => !placed.has(personId) && !ids.has(personId)).length)]
   }))
   const offered = new Map(classes.map((c) => [c.className, 0]))
   const byItem = new Map<OfferedItem, Map<string, number>>()
@@ -252,13 +310,14 @@ function cellDemand(cell: DemandCell, classes: readonly ClassSize[], inCell: rea
   const needOf = (c: ClassSize, item: OfferedItem): number => {
     const needs = needing.get(c.className) ?? 0
     const placed = placedOf(c.className, fixedClasses.has(c.className))
+    const shortHere = short.get(c.className)?.ids ?? new Set<string>()
     // Whoever is placed into another activity that overlaps the item, in whatever period, never ranks the item: of those
     // who need a place here, they are not whom it is for.
     const taken = new Set(catalogue.filter((other) => other !== item && overlapsFixed(item, other.sessions)).flatMap((other) => (other.placed ?? []).filter((p) => p.className === c.className).map((p) => p.personId)))
     const blocking = (classActivities.get(c.className) ?? []).filter((activity) => activity !== item && overlapsFixed(item, activity.sessions))
-    if (blocking.length === 0) return Math.max(0, needs - [...taken].filter((personId) => !placed.has(personId)).length)
+    if (blocking.length === 0) return Math.max(0, needs - [...taken].filter((personId) => !placed.has(personId) && !shortHere.has(personId)).length)
     const out = blocking.map((activity) => new Set((activity.away ?? []).filter((a) => a.className === c.className).map((a) => a.personId)))
-    const free = [...(out[0] ?? [])].filter((personId) => out.every((set) => set.has(personId)) && !placed.has(personId) && !taken.has(personId))
+    const free = [...(out[0] ?? [])].filter((personId) => out.every((set) => set.has(personId)) && !placed.has(personId) && !taken.has(personId) && !shortHere.has(personId))
     return Math.min(needs, free.length)
   }
   for (const item of inCell) {

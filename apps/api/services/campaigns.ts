@@ -385,7 +385,7 @@ export async function demandInputs(db: Queryable, campaign: Campaign): Promise<D
     const item = items.get(row.id) ?? { fixedClasses: row.fixedClasses, eligibleGrades: row.eligibleGrades, eligibleClasses: row.eligibleClasses, places: row.places, sessions: [] }
     items.set(row.id, { ...item, sessions: [...item.sessions, { startMs: row.startsAt.getTime(), endMs: row.endsAt.getTime() }] })
   }
-  const days = campaign.days.map((day) => ({ date: day.date, frame: day.frame, cells: demandCells(day.frame, grid, (time) => instantInSchoolZone(day.date, time), dayBounds(day.date)) }))
+  const days = campaign.days.map((day) => ({ date: day.date, frame: day.frame, minimumMinutes: day.minimumMinutes, cells: demandCells(day.frame, grid, (time) => instantInSchoolZone(day.date, time), dayBounds(day.date)) }))
   // Whoever is placed directly takes a place and needs none; whoever is out of a class activity needs places like the rest.
   const classOf = new Map((await campaignStudents(db, campaign)).map((student) => [student.personId, student.className]))
   const placements = await listPlacements(db, campaign.id)
