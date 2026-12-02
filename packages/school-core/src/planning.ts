@@ -20,3 +20,19 @@ export function mayTakePlace(state: ItemState, campaignState: CampaignState): bo
   if (state === 'proposed') return campaignState === 'catalogue' || campaignState === 'published'
   return state === 'draft' && acceptsProposals(campaignState)
 }
+
+/**
+ * The surname a teacher is listed under: the last word of the display name,
+ * which is "given family" in a CSV roster and, in most tenants, in Entra.
+ * Nothing else about a name is known (no surname is stored).
+ */
+export function surnameOf(displayName: string): string {
+  return displayName.trim().split(/\s+/).at(-1) ?? ''
+}
+
+/** Two teachers by surname, then by the whole name, then by id, so the order is total. */
+export function compareBySurname(a: { displayName: string, personId: string }, b: { displayName: string, personId: string }): number {
+  return surnameOf(a.displayName).localeCompare(surnameOf(b.displayName), 'de')
+    || a.displayName.localeCompare(b.displayName, 'de')
+    || a.personId.localeCompare(b.personId, 'en')
+}

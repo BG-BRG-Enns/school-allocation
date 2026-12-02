@@ -133,7 +133,7 @@ export { allClassConflicts, classConflicts, type ClassActivity, type ClassConfli
 
 export { effectivePlacements, PLACEMENT_SOURCES, rankablePlaces, type EffectivePlacements, type LeftClassItem, type PlacedItem, type PlacementRow, type PlacementSource } from './placements.ts'
 
-export { AVAILABILITY_STATUSES, mayTakePlace, type AvailabilityStatus } from './planning.ts'
+export { AVAILABILITY_STATUSES, compareBySurname, mayTakePlace, surnameOf, type AvailabilityStatus } from './planning.ts'
 
 export {
   MAX_CATEGORIES,

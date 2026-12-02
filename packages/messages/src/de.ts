@@ -1096,6 +1096,8 @@ export const de = {
       head: 'Leitung',
     },
     statusOf: (name: string, day: string) => `Verfügbarkeit von ${name} am ${day}`,
+    /** A sortable column head: the name sorts by surname, a day by the availability on it, the short ones first. */
+    sortBy: (column: string) => `Nach ${column} sortieren`,
     saved: 'Verfügbarkeit gespeichert.',
     export: 'Lehrkräfte je Tag als Excel',
     /** The import of an availability list on the teachers-by-day page. */

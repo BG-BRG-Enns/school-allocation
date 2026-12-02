@@ -151,7 +151,7 @@ test('a new activity is led by its creator when among the teachers; the lead sta
   assert.equal(overview.body.editable, true)
   const doingIn = (planning: PlanningResponse, personId: string) => planning.teachers.find((teacher) => teacher.personId === personId)?.days.map((d) => [d.date, d.leads.map((i) => i.title), d.accompanies.map((i) => i.title)])
   const doing = (personId: string) => doingIn(overview.body, personId)
-  assert.deepEqual(overview.body.teachers.map((teacher) => teacher.displayName), [ANNA.name, BERND.name, CARLA.name])
+  assert.deepEqual(overview.body.teachers.map((teacher) => teacher.displayName), [CARLA.name, BERND.name, ANNA.name], 'by surname: Knoxbrunner, Pfnöxlhofer, Zwexmhofer')
   assert.deepEqual(doing(s.annaPerson), [['2027-06-21', [], []], ['2027-06-22', [], []], ['2027-06-23', [], []]], 'free: the chess she was named for is withdrawn')
   assert.deepEqual(doing(s.berndPerson), [['2027-06-21', ['Klettern'], []], ['2027-06-22', [], ['Wien']], ['2027-06-23', [], ['Wien']]])
   assert.deepEqual(doing(s.carlaPerson), [['2027-06-21', [], ['Klettern']], ['2027-06-22', ['Wien'], []], ['2027-06-23', ['Wien'], []]])
@@ -200,7 +200,7 @@ test('a teacher an organizer names after the roster froze is named from the rost
   const named = await send<Item>(s, s.anna, 'PATCH', `/api/items/${climbing.body.id}`, { title: 'Klettern', places: 12, teachers: [s.berndPerson, dora], sessions: [MONDAY] })
   assert.equal(named.status, 200, JSON.stringify(named.body))
   const overview = await get<PlanningResponse>(s, s.anna, `/api/admin/campaigns/${campaign.id}/planning`)
-  assert.deepEqual(overview.body.teachers.map((teacher) => teacher.displayName), [ANNA.name, BERND.name, CARLA.name, 'Dora Neu'])
+  assert.deepEqual(overview.body.teachers.map((teacher) => teacher.displayName), [CARLA.name, 'Dora Neu', BERND.name, ANNA.name])
 })
 
 test('the place headroom is a registration setting, 20 % unless changed, from 0 to 100, while the window may change', DB, async (t) => {

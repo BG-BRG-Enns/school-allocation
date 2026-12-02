@@ -1051,6 +1051,7 @@ export const en: Messages = {
       head: 'Lead',
     },
     statusOf: (name: string, day: string) => `Availability of ${name} on ${day}`,
+    sortBy: (column: string) => `Sort by ${column}`,
     saved: 'Availability saved.',
     export: 'Teachers by day as Excel',
     /** The import of an availability list on the teachers-by-day page. */

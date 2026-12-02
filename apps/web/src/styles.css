@@ -161,6 +161,26 @@ section + section {
   font-weight: 600;
 }
 
+/* A column head that sorts the table: it reads as the head, the arrow says which way it sorts. */
+.table th button.sort {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-weight: inherit;
+}
+
+/* The arrow is for the eye; aria-sort says the same to a screen reader, so the arrow has no text of its own where the browser lets it have none. */
+.table th[aria-sort="ascending"] button.sort::after {
+  content: " ▲";
+  content: " ▲" / "";
+}
+
+.table th[aria-sort="descending"] button.sort::after {
+  content: " ▼";
+  content: " ▼" / "";
+}
+
 /* The header of a group of rows (a project day's activities) and the row just saved. */
 .table tr.group th {
   padding-top: 14px;

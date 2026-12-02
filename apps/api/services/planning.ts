@@ -6,7 +6,7 @@
 // the teacher and the date, not to a registration.
 
 import type { CampaignAvailabilityResponse, MyAvailabilityResponse, PlanningResponse } from '@school-allocation/api-contracts/planning'
-import { mayTakePlace, type AvailabilityStatus } from '@school-allocation/school-core'
+import { compareBySurname, mayTakePlace, type AvailabilityStatus } from '@school-allocation/school-core'
 import type { Actor, Caller } from '../lib/actor.ts'
 import { appendAudit, lockScope } from '../lib/audit.ts'
 import { readPublishedRun } from '../lib/dao/allocation.ts'
@@ -103,7 +103,7 @@ async function planningOf(client: Queryable, campaign: Campaign): Promise<Planni
   return {
     name: campaign.name,
     days: campaign.projectDays,
-    teachers: teachers.map((teacher) => ({
+    teachers: [...teachers].sort(compareBySurname).map((teacher) => ({
       ...teacher,
       days: campaign.projectDays.map((date) => ({
         date,
