@@ -8,11 +8,11 @@ Every school: 600 students in 25 classes, 60 teachers, 69 activities over three 
 
 | Seed | Load | Limit | Pass 1 | Pass 2 | Wish 1 | Wish 2 | Wish 3 | Fallback | With a deficit | Missing a rule | Cancelled |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 20331107 | 64.9 s | 30 s | 817.0 s FEASIBLE | 128.7 s FEASIBLE | 804 | 490 | 210 | 121 | 0 | 12 | 0 |
-| 20331108 | 57.3 s | 30 s | 752.7 s FEASIBLE | 153.2 s FEASIBLE | 878 | 436 | 167 | 133 | 0 | 11 | 0 |
-| 20331109 | 63.3 s | 30 s | 848.3 s FEASIBLE | 151.0 s FEASIBLE | 1040 | 400 | 132 | 54 | 0 | 11 | 0 |
-| 20331110 | 65.0 s | 30 s | 752.7 s FEASIBLE | 186.2 s FEASIBLE | 896 | 462 | 161 | 92 | 0 | 11 | 0 |
-| 20331111 | 62.0 s | 30 s | 610.7 s FEASIBLE | 157.7 s FEASIBLE | 1278 | 152 | 91 | 47 | 0 | 11 | 0 |
+| 20331107 | 87.1 s | 30 s | 932.1 s FEASIBLE | 298.8 s FEASIBLE | 860 | 440 | 161 | 124 | 6 | 17 | 0 |
+| 20331108 | 76.8 s | 30 s | 810.3 s FEASIBLE | 164.0 s FEASIBLE | 807 | 376 | 176 | 226 | 2 | 17 | 0 |
+| 20331109 | 79.9 s | 30 s | 879.0 s FEASIBLE | 337.9 s FEASIBLE | 897 | 402 | 143 | 141 | 11 | 17 | 0 |
+| 20331110 | 79.5 s | 30 s | 773.7 s FEASIBLE | 271.2 s FEASIBLE | 825 | 415 | 149 | 194 | 5 | 17 | 1 |
+| 20331111 | 77.8 s | 30 s | 763.8 s FEASIBLE | 201.6 s FEASIBLE | 850 | 354 | 175 | 206 | 3 | 17 | 0 |
 
 Rows by wish number count assignments to time groups a student ranked; a fallback is a free place given where the wishes ran out. Pass 1 places the lists saved in time; pass 2 keeps them and adds the late lists and the students without one.
 
@@ -22,53 +22,77 @@ The solver optimizes level after level, each kept while the next is optimized; a
 
 | Level | Pass 1 | Pass 2 |
 | --- | ---: | ---: |
-| `students_with_deficit` | 0 | 0 |
-| `deficit_minutes` | 0 | 0 |
-| `students_missing_rule` | 0 | 12 |
-| `rule_missing_items` | 0 | 12 |
+| `students_with_deficit` | 0 | 6, not proven |
+| `deficit_minutes` | 0 | 600, not proven |
+| `students_missing_rule` | 5, not proven | 17 |
+| `rule_missing_items` | 5, not proven | 17 |
 | `rule_missing_minutes` | 0 | 0 |
-| `over:3000` | 0 | 15 |
-| `over:2000` | 326, not proven | 350 |
-| `total_cost` | 1223595, not proven | 1365828, not proven |
-| `tiebreak` | 730440, not proven | 793462, not proven |
+| `over:3000` | 60, not proven | 77, not proven |
+| `over:2000` | 309, not proven | 348, not proven |
+| `total_cost` | 1280484, not proven | 1459665, not proven |
+| `tiebreak` | 740172, not proven | 805384, not proven |
 
 ## Demand and the target
 
-Per day and grade for the first school, as the organizer's demand page shows it: who needs a place, the target (need plus the headroom, rounded up), the places offered by the demand arithmetic, and what an exact split of the shared activities would give before rounding to whole places.
+Per day, cell and grade for the first school, as the organizer's demand page shows it: who needs a place, the target (need plus the headroom, rounded up), and the places offered by the demand arithmetic, the places of a cell shared over its classes all at once. A day with an attendance frame is counted per period.
 
-| Day | Grade | Needing | Target | Offered | Exact split | Marker |
-| --- | ---: | ---: | ---: | ---: | ---: | --- |
-| Mon | 5 | 120 | 144 | 202 | 182.1 | – |
-| Mon | 6 | 100 | 120 | 176 | 161.7 | – |
-| Mon | 7 | 115 | 138 | 138 | 186.0 | – |
-| Mon | 8 | 96 | 116 | 169 | 155.2 | – |
-| Mon | 9 | 52 | 63 | 68 | 65.3 | – |
-| Mon | 10 | 50 | 60 | 60 | 62.7 | – |
-| Tue | 6 | 100 | 120 | 120 | 120.0 | – |
-| Tue | 7 | 115 | 138 | 138 | 149.3 | – |
-| Tue | 8 | 96 | 116 | 136 | 124.7 | – |
-| Tue | 9 | 52 | 63 | 63 | 62.7 | – |
-| Tue | 10 | 50 | 60 | 60 | 60.3 | – |
-| Wed | 5 | 96 | 116 | 144 | 134.4 | – |
-| Wed | 6 | 100 | 120 | 144 | 140.0 | – |
-| Wed | 7 | 115 | 138 | 138 | 161.1 | – |
-| Wed | 8 | 96 | 116 | 144 | 134.4 | – |
-| Wed | 9 | 52 | 63 | 63 | 61.5 | – |
-| Wed | 10 | 25 | 30 | 38 | 39.5 | – |
-| Wed | 11 | 67 | 81 | 69 | 69.0 | short |
+| Day | Cell | Grade | Needing | Target | Offered | Marker |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| Mon | P2 | 5 | 120 | 144 | 45 | short |
+| Mon | P3 | 5 | 120 | 144 | 90 | short |
+| Mon | P4 | 5 | 120 | 144 | 90 | short |
+| Mon | P5 | 5 | 120 | 144 | 90 | short |
+| Mon | P6 | 5 | 120 | 144 | 14 | short |
+| Mon | P2 | 6 | 100 | 120 | 36 | short |
+| Mon | P3 | 6 | 100 | 120 | 73 | short |
+| Mon | P4 | 6 | 100 | 120 | 75 | short |
+| Mon | P5 | 6 | 100 | 120 | 73 | short |
+| Mon | P6 | 6 | 100 | 120 | 12 | short |
+| Mon | P2 | 7 | 115 | 138 | 40 | short |
+| Mon | P3 | 7 | 115 | 138 | 85 | short |
+| Mon | P4 | 7 | 115 | 138 | 85 | short |
+| Mon | P5 | 7 | 115 | 138 | 85 | short |
+| Mon | P6 | 7 | 115 | 138 | 10 | short |
+| Mon | P2 | 8 | 96 | 116 | 33 | short |
+| Mon | P3 | 8 | 96 | 116 | 72 | short |
+| Mon | P4 | 8 | 96 | 116 | 72 | short |
+| Mon | P5 | 8 | 96 | 116 | 72 | short |
+| Mon | P6 | 8 | 96 | 116 | 8 | short |
+| Mon | P2 | 9 | 52 | 63 | 63 | – |
+| Mon | P3 | 9 | 52 | 63 | 63 | – |
+| Mon | P4 | 9 | 52 | 63 | 63 | – |
+| Mon | P5 | 9 | 52 | 63 | 63 | – |
+| Mon | P6 | 9 | 52 | 63 | 8 | short |
+| Mon | P2 | 10 | 50 | 60 | 60 | – |
+| Mon | P3 | 10 | 50 | 60 | 60 | – |
+| Mon | P4 | 10 | 50 | 60 | 60 | – |
+| Mon | P5 | 10 | 50 | 60 | 60 | – |
+| Mon | P6 | 10 | 50 | 60 | 8 | short |
+| Tue | day | 6 | 100 | 120 | 120 | – |
+| Tue | day | 7 | 115 | 138 | 138 | – |
+| Tue | day | 8 | 96 | 116 | 116 | – |
+| Tue | day | 9 | 52 | 63 | 63 | – |
+| Tue | day | 10 | 50 | 60 | 60 | – |
+| Wed | day | 5 | 96 | 116 | 116 | – |
+| Wed | day | 6 | 100 | 120 | 120 | – |
+| Wed | day | 7 | 115 | 138 | 138 | – |
+| Wed | day | 8 | 96 | 116 | 116 | – |
+| Wed | day | 9 | 52 | 63 | 63 | – |
+| Wed | day | 10 | 25 | 30 | 30 | – |
+| Wed | day | 11 | 67 | 81 | 69 | short |
 
 Per rule and grade, as the same page shows it: what the students need of the rule after their class activities, and what the category's activities open to them could bring, an activity open to several grades counted for each. Beside it, the grades that share those activities taken together: their need against what the shared activities can bring once.
 
 | Rule | Grade | Students | Needed | Offered | Sharing grades | Needed together | Offered together | Marker |
 | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- |
-| Sport ≥ 1 activity | 5 | 120 | 120 | 796 | 5, 6, 7, 8 | 431 | 873 | – |
-| Sport ≥ 1 activity | 6 | 100 | 100 | 850 | 5, 6, 7, 8 | 431 | 873 | – |
-| Sport ≥ 1 activity | 7 | 115 | 115 | 850 | 5, 6, 7, 8 | 431 | 873 | – |
-| Sport ≥ 1 activity | 8 | 96 | 96 | 850 | 5, 6, 7, 8 | 431 | 873 | – |
-| Sport ≥ 1 activity | 9 | 52 | 52 | 91 | 9, 10 | 102 | 91 | short together |
-| Sport ≥ 1 activity | 10 | 50 | 50 | 91 | 9, 10 | 102 | 91 | short together |
+| Sport ≥ 1 activity | 5 | 120 | 120 | 620 | 5, 6, 7, 8 | 431 | 681 | – |
+| Sport ≥ 1 activity | 6 | 100 | 100 | 659 | 5, 6, 7, 8 | 431 | 681 | – |
+| Sport ≥ 1 activity | 7 | 115 | 115 | 658 | 5, 6, 7, 8 | 431 | 681 | – |
+| Sport ≥ 1 activity | 8 | 96 | 96 | 658 | 5, 6, 7, 8 | 431 | 681 | – |
+| Sport ≥ 1 activity | 9 | 52 | 52 | 85 | 9, 10 | 102 | 85 | short together |
+| Sport ≥ 1 activity | 10 | 50 | 50 | 85 | 9, 10 | 102 | 85 | short together |
 | Sport ≥ 1 activity | 11 | 67 | 0 | 18 | 11 | 0 | 18 | – |
-| Berufsorientierung ≥ 200 minutes | 7 | 115 | 23000 | 33400 | 7 | 23000 | 33400 | – |
+| Berufsorientierung ≥ 200 minutes | 7 | 115 | 23000 | 34875 | 7 | 23000 | 34875 | – |
 
 ## Time groups
 
@@ -134,8 +158,8 @@ How the first school's students saved, by the plan the generator gave them. A st
 
 ## Outcome of the first school
 
-- Students: 600; with something to choose 600; every day covered 600; with a deficit 0 (0 minutes in all); with a fallback 106; late 48; without a list 12.
-- Rule "Sport ≥ 1 activity": met by 588 of 600.
+- Students: 600; with something to choose 600; every day covered 594; with a deficit 6 (600 minutes in all); with a fallback 105; late 48; without a list 12.
+- Rule "Sport ≥ 1 activity": met by 583 of 600.
 - Rule "Berufsorientierung ≥ 200 minutes": met by 115 of 115.
-- Missing a rule: 12 students (0 saved in time, 9 late, 3 without a list), in 5A, 5B, 6A, 6B; places left free after the run in activities of the missed category open to them: Mon 0, Tue 0, Wed 0.
+- Missing a rule: 17 students (5 saved in time, 9 late, 3 without a list), in 5A, 5B, 6A, 6B; places left free after the run in activities of the missed category open to them: Mon 0, Tue 0, Wed 0.
 - Cancelled: none.
