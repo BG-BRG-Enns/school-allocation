@@ -3,23 +3,26 @@
 // sees before proposing. A day is counted in cells: one per period of its
 // attendance frame, when the organizer set one (everyone is at school from
 // the 2nd to the 6th period, say), else the day's window: from the grid's
-// first period to its last, so an evening activity offers no daytime place. A class activity
+// first period to its last, so an evening activity offers no daytime place.
+// An activity offers its places in every cell it touches. A class activity
 // takes its classes out of every cell it touches, so a class back from a
-// trip at eleven needs places again from the 5th period; an activity open
-// to several classes counts its places for each of them in proportion to
-// what they still need in the cell, since the offer is assumed to draw
-// every eligible class alike. Pure arithmetic over the roster's class
-// sizes and the catalogue; instants are epoch milliseconds the caller
-// computed in the school's zone. A class's students never rank an activity
-// that overlaps one of their class activities (choices.ts offeredTo), so
-// such an activity offers that class nothing, in any cell, even where the
-// class is back from its trip. Nor does a student need a place in a free
-// stretch of the day too short for any activity: every activity a student
-// may be offered reaches the day's minimum length inside the window
-// (catalogue.ts lengthStandings), so 2nd period free before a class trip
-// from the 3rd, with a minimum of 100 minutes, needs no place; unless an
-// activity they may rank lies there already, accepted before the minimum
-// was raised, which nothing re-checks.
+// trip at eleven needs places again from the 5th period. The places of a
+// cell are shared over the classes that need them all at once (poolPlaces):
+// each place counts once, for the class that misses it most, so an
+// activity open to several grades counts where the other activities of the
+// cell leave places missing, and no grade is counted short while an
+// activity open to it gives the others places beyond their need.
+// Pure arithmetic over the roster's class sizes and the catalogue; instants
+// are epoch milliseconds the caller computed in the school's zone. A
+// class's students never rank an activity that overlaps one of their class
+// activities (choices.ts offeredTo), so such an activity offers that class
+// nothing, in any cell, even where the class is back from its trip. Nor
+// does a student need a place in a free stretch of the day too short for
+// any activity: every activity a student may be offered reaches the day's
+// minimum length inside the window (catalogue.ts lengthStandings), so 2nd
+// period free before a class trip from the 3rd, with a minimum of 100
+// minutes, needs no place; unless an activity they may rank lies there
+// already, accepted before the minimum was raised, which nothing re-checks.
 
 import { overlaps } from './catalogue.ts'
 import type { Period } from './periods.ts'
@@ -90,7 +93,7 @@ export interface CellDemand {
   fixed: number
   /** students − fixed: who needs a place in this cell. */
   needing: number
-  /** Places offered to the grade in this cell, shares of shared items included; rounded to a whole place. */
+  /** Places offered to the grade in this cell: what the activities touching it give its classes when their places are shared (poolPlaces), in whole places. */
   offered: number
 }
 
@@ -167,8 +170,8 @@ function touches(item: OfferedItem, cell: DemandCell): boolean {
  * The demand of every project day, cell by cell: per grade, the students,
  * the ones a class activity takes in the cell, the rest who need a place,
  * and the places the items offer them. Items are counted per class first (a
- * class activity takes its classes out; an item's places split over its
- * eligible classes by their remaining need), then summed per grade.
+ * class activity takes its classes out; the places of the cell are shared
+ * over the classes that need them, poolPlaces), then summed per grade.
  */
 export function demandByDay(days: readonly DemandDay[], classes: readonly ClassSize[], items: readonly OfferedItem[]): DayDemand[] {
   const grades = [...new Set(classes.map((c) => c.grade))].sort((a, b) => a - b)
@@ -193,37 +196,6 @@ export function demandByDay(days: readonly DemandDay[], classes: readonly ClassS
       }),
     }
   })
-}
-
-/** What one item offers one class in one cell. */
-export interface ItemShare {
-  item: OfferedItem
-  grade: number
-  date: string
-  period: number | null
-  places: number
-}
-
-/**
- * Per item, what it offers each grade in each cell: the shares the demand
- * sums, so a page can say where an activity's places go and what a cell
- * offers without it. Items without places offer nothing.
- */
-export function itemShares(days: readonly DemandDay[], classes: readonly ClassSize[], items: readonly OfferedItem[]): ItemShare[] {
-  const classActivities = classActivitiesOf(classes, items)
-  const shares: ItemShare[] = []
-  for (const day of days) {
-    for (const cell of day.cells) {
-      const { byItem } = cellDemand(cell, classes, items.filter((item) => touches(item, cell)), classActivities, items, gapsOf(day))
-      for (const [item, perClass] of byItem) {
-        for (const grade of [...new Set(classes.map((c) => c.grade))].sort((a, b) => a - b)) {
-          const places = classes.filter((c) => c.grade === grade).reduce((sum, c) => sum + (perClass.get(c.className) ?? 0), 0)
-          if (places > 0) shares.push({ item, grade, date: day.date, period: cell.period, places })
-        }
-      }
-    }
-  }
-  return shares
 }
 
 /** The class activities of each class: an item overlapping one of them is not for that class, only for those of it who are out of the class activity. */
@@ -284,8 +256,8 @@ function shortOf(c: ClassSize, cell: DemandCell, inCell: readonly OfferedItem[],
   return { bulk: tooShort(cell, classActivities.flatMap((activity) => activity.sessions), gaps, open), named: named.size, ids }
 }
 
-/** Per class of one cell: who still needs a place, and the places offered them, over the items touching the cell; and per item its share per class. */
-function cellDemand(cell: DemandCell, classes: readonly ClassSize[], inCell: readonly OfferedItem[], classActivities: ReadonlyMap<string, readonly OfferedItem[]>, catalogue: readonly OfferedItem[], gaps: Gaps): { period: number | null, needing: Map<string, number>, offered: Map<string, number>, byItem: Map<OfferedItem, Map<string, number>> } {
+/** Per class of one cell: who still needs a place, and the places offered them by the items touching the cell, shared (poolPlaces). */
+function cellDemand(cell: DemandCell, classes: readonly ClassSize[], inCell: readonly OfferedItem[], classActivities: ReadonlyMap<string, readonly OfferedItem[]>, catalogue: readonly OfferedItem[], gaps: Gaps): { period: number | null, needing: Map<string, number>, offered: Map<string, number> } {
   const fixedClasses = new Set(inCell.flatMap((item) => item.fixedClasses))
   // Who is free here for less than the day's minimum length needs no place here: no activity fits.
   const short = new Map(classes.map((c) => [c.className, shortOf(c, cell, inCell, classActivities.get(c.className) ?? [], catalogue, gaps)]))
@@ -304,8 +276,8 @@ function cellDemand(cell: DemandCell, classes: readonly ClassSize[], inCell: rea
     const away = awayOf(c.className)
     return [c.className, Math.min(c.students, [...away].filter((personId) => !placed.has(personId) && !ids.has(personId)).length)]
   }))
-  const offered = new Map(classes.map((c) => [c.className, 0]))
-  const byItem = new Map<OfferedItem, Map<string, number>>()
+  // The activities students are placed into, the only ones whose placements keep anyone from an item.
+  const placing = catalogue.filter((other) => (other.placed ?? []).length > 0)
   /**
    * How many of a class an item is for in this cell: all of it who need a
    * place; but of a class with a class activity the item overlaps, anywhere
@@ -320,45 +292,133 @@ function cellDemand(cell: DemandCell, classes: readonly ClassSize[], inCell: rea
     const shortHere = short.get(c.className)?.ids ?? new Set<string>()
     // Whoever is placed into another activity that overlaps the item, in whatever period, never ranks the item: of those
     // who need a place here, they are not whom it is for.
-    const taken = new Set(catalogue.filter((other) => other !== item && overlapsFixed(item, other.sessions)).flatMap((other) => (other.placed ?? []).filter((p) => p.className === c.className).map((p) => p.personId)))
+    const taken = new Set(placing.filter((other) => other !== item && overlapsFixed(item, other.sessions)).flatMap((other) => (other.placed ?? []).filter((p) => p.className === c.className).map((p) => p.personId)))
     const blocking = (classActivities.get(c.className) ?? []).filter((activity) => activity !== item && overlapsFixed(item, activity.sessions))
     if (blocking.length === 0) return Math.max(0, needs - [...taken].filter((personId) => !placed.has(personId) && !shortHere.has(personId)).length)
     const out = blocking.map((activity) => new Set((activity.away ?? []).filter((a) => a.className === c.className).map((a) => a.personId)))
     const free = [...(out[0] ?? [])].filter((personId) => out.every((set) => set.has(personId)) && !placed.has(personId) && !taken.has(personId) && !shortHere.has(personId))
     return Math.min(needs, free.length)
   }
-  for (const item of inCell) {
-    if (item.places <= 0) continue
-    const needs = new Map(classes.filter((c) => mayRank(c, item)).map((c) => [c.className, needOf(c, item)]))
-    // A class the item is not for (its class activity overlaps it, and nobody of it is out) is not among those it splits over.
-    const eligible = classes.filter((c) => needs.has(c.className) && ((needs.get(c.className) ?? 0) > 0 || !(classActivities.get(c.className) ?? []).some((activity) => activity !== item && overlapsFixed(item, activity.sessions))))
-    const need = eligible.reduce((sum, c) => sum + (needs.get(c.className) ?? 0), 0)
-    // Nobody left to place in any eligible class: the places go nowhere.
-    if (need === 0) continue
-    const mine = new Map<string, number>()
-    for (const [className, share] of splitWhole(item.places, eligible.map((c) => [c.className, (needs.get(c.className) ?? 0) / need]))) {
-      offered.set(className, (offered.get(className) ?? 0) + share)
-      mine.set(className, share)
-    }
-    byItem.set(item, mine)
-  }
-  return { period: cell.period, needing, offered, byItem }
+  // Each item gives to the classes that may rank it and have someone it is for; to all of a class's need and more (the
+  // target's headroom), but to a class of whom only some may take it, to those alone.
+  const offers = inCell.filter((item) => item.places > 0).map((item) => ({
+    places: item.places,
+    for: classes.filter((c) => mayRank(c, item)).flatMap((c) => {
+      const may = needOf(c, item)
+      return may > 0 ? [{ className: c.className, cap: may < (needing.get(c.className) ?? 0) ? may : Infinity }] : []
+    }),
+  }))
+  return { period: cell.period, needing, offered: poolPlaces(needing, offers) }
+}
+
+/** One activity's places in a cell, and the classes it may give them to, each at most `cap` places (Infinity: no limit but its places). */
+export interface PoolOffer {
+  places: number
+  for: readonly { className: string, cap: number }[]
 }
 
 /**
- * `total` whole places over the keys by their fractions (which sum to 1),
- * largest remainder first, so the shares add up to `total` exactly and no
- * item is counted for more places than it has.
+ * The places of one cell shared over the classes that need them (`needing`,
+ * per class), all activities at once: place by place, the next goes to the
+ * class with the least offered for its need, the place and a half more
+ * counted (Sainte-Laguë, so big and small classes round alike), as long as
+ * an activity may still give it one, if need be by handing one of its
+ * places on to another class that a third activity can give one instead.
+ * A class no activity can give one more to that way gets no more. So each
+ * place counts once, where it is missing most, and what a class gets
+ * depends neither on the order of the activities nor of the classes (ties
+ * go to the class first by name); a class without need gets nothing. Every
+ * place is given while a class it may go to needs one, so the sum is what
+ * the offers can reach. In whole places, rounded once for the cell.
  */
-function splitWhole(total: number, fractions: readonly [string, number][]): [string, number][] {
-  const floors = fractions.map(([key, fraction]) => ({ key, exact: total * fraction, share: Math.floor(total * fraction) }))
-  let remainder = total - floors.reduce((sum, f) => sum + f.share, 0)
-  for (const f of [...floors].sort((a, b) => (b.exact - b.share) - (a.exact - a.share) || a.key.localeCompare(b.key, 'en'))) {
-    if (remainder <= 0) break
-    f.share += 1
-    remainder -= 1
+export function poolPlaces(needing: ReadonlyMap<string, number>, offers: readonly PoolOffer[]): Map<string, number> {
+  const names = [...needing.keys()].sort((a, b) => a.localeCompare(b, 'en'))
+  const index = new Map(names.map((name, k) => [name, k]))
+  const need = names.map((name) => needing.get(name) ?? 0)
+  const got = names.map(() => 0)
+  const left = offers.map((offer) => offer.places)
+  // Per offer the classes it may give to, with what it gives each; per class where it is in those lists.
+  const edges = offers.map((offer) => offer.for.flatMap(({ className, cap }) => {
+    const k = index.get(className)
+    return k === undefined || cap <= 0 ? [] : [{ k, cap, given: 0 }]
+  }))
+  const reachedBy: { offer: number, edge: number }[][] = names.map(() => [])
+  edges.forEach((list, offer) => list.forEach(({ k }, edge) => reachedBy[k]?.push({ offer, edge })))
+  const done = need.map((n, k) => n <= 0 || (reachedBy[k] ?? []).length === 0)
+  const none = { k: -1, cap: 0, given: 0 }
+  const edgeAt = (offer: number, edge: number) => edges[offer]?.[edge] ?? none
+  // One search after the other, each marking what it reached with its number, so nothing is cleared between them:
+  // per offer the edge it gives one more along, per class the offer and edge that take one back from it.
+  let search = 0
+  const offerSeen = new Int32Array(offers.length)
+  const givesBy = new Int32Array(offers.length)
+  const classSeen = new Int32Array(names.length)
+  const takenBy = new Int32Array(names.length)
+  const takenAt = new Int32Array(names.length)
+  const queue = new Int32Array(offers.length)
+  for (;;) {
+    // The neediest class not done: the least (got + ½) / need, compared without dividing; the first by name on a tie.
+    let c = -1
+    for (let k = 0; k < names.length; k++) {
+      if (done[k] === true) continue
+      if (c === -1 || (2 * (got[k] ?? 0) + 1) * (need[c] ?? 0) < (2 * (got[c] ?? 0) + 1) * (need[k] ?? 0)) c = k
+    }
+    if (c === -1) break
+    // Most places come straight from an offer to c that has one left.
+    const direct = (reachedBy[c] ?? []).find((at) => (left[at.offer] ?? 0) > 0 && edgeAt(at.offer, at.edge).given < edgeAt(at.offer, at.edge).cap)
+    if (direct !== undefined) {
+      left[direct.offer] = (left[direct.offer] ?? 0) - 1
+      edgeAt(direct.offer, direct.edge).given += 1
+      got[c] = (got[c] ?? 0) + 1
+      continue
+    }
+    // Else backwards from c: a full offer may give c one if it takes one back from a class it gives to, and another
+    // offer gives that class one more, and so on, until an offer with a place left.
+    search += 1
+    let tail = 0
+    const reach = (k: number) => {
+      for (const at of reachedBy[k] ?? []) {
+        const e = edgeAt(at.offer, at.edge)
+        if (offerSeen[at.offer] === search || e.given >= e.cap) continue
+        offerSeen[at.offer] = search
+        givesBy[at.offer] = at.edge
+        queue[tail++] = at.offer
+      }
+    }
+    classSeen[c] = search
+    reach(c)
+    let found = -1
+    for (let head = 0; head < tail && found === -1; head++) {
+      const offer = queue[head] ?? -1
+      if ((left[offer] ?? 0) > 0) {
+        found = offer
+        break
+      }
+      const list = edges[offer] ?? []
+      for (let edge = 0; edge < list.length; edge++) {
+        const e = edgeAt(offer, edge)
+        if (e.given === 0 || classSeen[e.k] === search) continue
+        classSeen[e.k] = search
+        takenBy[e.k] = offer
+        takenAt[e.k] = edge
+        reach(e.k)
+      }
+    }
+    if (found === -1) {
+      done[c] = true
+      continue
+    }
+    left[found] = (left[found] ?? 0) - 1
+    for (let offer = found; ;) {
+      const e = edgeAt(offer, givesBy[offer] ?? -1)
+      e.given += 1
+      if (e.k === c || e.k === -1) break
+      offer = takenBy[e.k] ?? -1
+      edgeAt(offer, takenAt[e.k] ?? -1).given -= 1
+    }
+    got[c] = (got[c] ?? 0) + 1
   }
-  return floors.map((f) => [f.key, f.share])
+  return new Map(names.map((name, k) => [name, got[k] ?? 0]))
 }
 
 /** Whether the item overlaps one of the spans a class is fixed into: its students are never offered it then. */

@@ -763,7 +763,7 @@ export const en: Messages = {
     },
     demand: {
       heading: 'Places and demand',
-      intro: 'For each project day and year: how many students are still looking for a place and how many places are offered. The target lies a little above, so the choices have room. Marked is where places are still missing: a new activity helps most there.',
+      intro: 'For each project day and year: how many students are still looking for a place and how many places are offered. With an attendance frame each period counts on its own: the places of the activities that fall in it, even in part. Places open to several years count once, where they are missing most. The target lies a little above, so the choices have room. Marked is where places are still missing: a new activity helps most there.',
       table: (day: string) => `Places and demand on ${day}`,
       day: 'Day',
       framed: (periods: string) => `attendance frame ${periods}, counted per period`,

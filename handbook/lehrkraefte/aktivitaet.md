@@ -93,4 +93,4 @@ Die Tabelle **Aktivitäten** zeigt, was es an jedem Tag schon gibt: deine eigene
 
 ![Plätze und Bedarf: je Projekttag eine Tabelle, die Schulstufen als Zeilen, am Montag mit Anwesenheitsrahmen eine Spalte je Einheit, mit Bedarf, Ziel und Angebot](/bilder/de/bedarf.png)
 
-**Plätze und Bedarf** zeigt je Projekttag und Schulstufe, wie viele Schüler\*innen noch einen Platz suchen und wie viele Plätze angeboten werden. Markiert ist, wo noch Plätze fehlen: Dort hilft eine neue Aktivität am meisten.
+**Plätze und Bedarf** zeigt je Projekttag und Schulstufe, wie viele Schüler\*innen noch einen Platz suchen und wie viele Plätze angeboten werden. Mit einem Anwesenheitsrahmen zählt jede Einheit für sich, mit den Plätzen aller Aktivitäten, die in sie fallen. Plätze, die mehreren Schulstufen offenstehen, zählen nur einmal, dort, wo sie am meisten fehlen. Markiert ist, wo noch Plätze fehlen: Dort hilft eine neue Aktivität am meisten.

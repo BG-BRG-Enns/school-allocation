@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { allClassConflicts, classConflicts } from '../src/class-conflicts.ts'
-import { demandByDay, demandCells, itemShares, type ClassSize, type DemandDay, type OfferedItem } from '../src/demand.ts'
-import { addedCells, describeCells, gateCells, gateRefused, gradesOpenTo, servedCells } from '../src/offer-gate.ts'
+import { demandByDay, demandCells, type ClassSize, type DemandDay, type OfferedItem } from '../src/demand.ts'
+import { addedCells, cellsAddedBy, describeCells, gateCells, gateRefused, gradesOpenTo, servedCells } from '../src/offer-gate.ts'
 import { DEFAULT_PERIODS } from '../src/periods.ts'
 
 const MINUTE = 60_000
@@ -95,14 +95,17 @@ test('the cells are described as runs of periods per day and grade, a day counte
   assert.deepEqual(describeCells(servedCells(open(20, [session('08:30', '10:15')], { eligibleGrades: [8] }), [whole], classes), demandByDay([whole], classes, [])), [{ date: MONDAY, grade: 8, periods: null }])
 })
 
-test('the shares per item say where its places go, and what a cell offers without it', () => {
+test('the cells an activity brings places to are those the demand with it offers more in, judged without it', () => {
   const days = [framed(2, 3)]
+  const eighth = open(40, [session('08:30', '10:15')], { eligibleGrades: [8] })
   const course = open(20, [session('08:30', '10:15')], { eligibleGrades: [5, 8] })
-  const shares = itemShares(days, classes, [course])
-  // 20 places over 100 fifth graders and 30 eighth graders, per class 50, 50, 30: 7.7, 7.7, 4.6 → 8, 8, 4.
-  assert.deepEqual(shares.map((s) => [s.period, s.grade, s.places]), [[2, 5, 16], [2, 8, 4], [3, 5, 16], [3, 8, 4]])
-  assert.ok(shares.every((s) => s.item === course))
-  assert.deepEqual(itemShares(days, classes, [open(0, [session('08:30', '10:15')])]), [], 'no places, no share')
+  const before = demandByDay(days, classes, [eighth])
+  const after = demandByDay(days, classes, [eighth, course])
+  // The eighth grade has a course of its own and more than its target: every place of the new one goes to the fifth.
+  assert.deepEqual(after[0]?.grades.map((g) => g.cells.map((c) => c.offered)), [[20, 20], [40, 40], [0, 0]])
+  const served = gateCells(servedCells(course, days, classes), before, 20)
+  assert.deepEqual(served.map((c) => [c.period, c.grade]), [[2, 5], [2, 8], [3, 5], [3, 8]])
+  assert.deepEqual(cellsAddedBy(served, before, after).map((c) => [c.period, c.grade, c.offered, c.reached]), [[2, 5, 0, false], [3, 5, 0, false]])
 })
 
 test('two class activities naming one class with overlapping sessions conflict, with the span they share; apart in time, or other classes, they do not', () => {

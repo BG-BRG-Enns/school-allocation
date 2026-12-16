@@ -177,11 +177,11 @@ export async function listCampaigns(db: Queryable) {
 }
 
 export async function listDemandSessions(db: Queryable, campaign: Campaign) {
-  const { rows } = await db.query<{ id: string, fixed_classes: string[], eligible_grades: number[], eligible_classes: string[], places: number, starts_at: Date, ends_at: Date }>(
-    `select i.id, i.fixed_classes, i.eligible_grades, i.eligible_classes, i.places, s.starts_at, s.ends_at
+  const { rows } = await db.query<{ id: string, state: 'proposed' | 'approved', fixed_classes: string[], eligible_grades: number[], eligible_classes: string[], places: number, starts_at: Date, ends_at: Date }>(
+    `select i.id, i.state, i.fixed_classes, i.eligible_grades, i.eligible_classes, i.places, s.starts_at, s.ends_at
        from catalog_item i join item_session s on s.item_id = i.id
       where i.campaign_id = $1 and i.state in ('proposed', 'approved')`,
     [campaign.id],
   )
-  return rows.map((row) => ({ id: row.id, fixedClasses: row.fixed_classes, eligibleGrades: row.eligible_grades, eligibleClasses: row.eligible_classes, places: row.places, startsAt: row.starts_at, endsAt: row.ends_at }))
+  return rows.map((row) => ({ id: row.id, state: row.state, fixedClasses: row.fixed_classes, eligibleGrades: row.eligible_grades, eligibleClasses: row.eligible_classes, places: row.places, startsAt: row.starts_at, endsAt: row.ends_at }))
 }

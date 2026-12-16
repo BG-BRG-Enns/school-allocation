@@ -1,22 +1,12 @@
-// The cells of the demand as the pages reason about them (school-core
-// offer-gate.ts): where an activity's places go, said in words ("5.
-// Schulstufe, 4.–5. EH"), and the cells as spans, built from the demand's
-// days and the school's grid the way the server builds them, so a page can
-// tell which cells an activity touches without asking.
+// The cells of the demand as the pages say them (school-core
+// offer-gate.ts): where an activity's places go, in words ("5.
+// Schulstufe, 4.–5. EH"), what a submitted activity brings, why the gate
+// refuses, and whom class activities keep from an activity.
 
-import type { BlockedView, Item, ItemShare } from '@school-allocation/api-contracts'
-import { blockedBy, demandCells, describeCells, gateCells, gateRefused, isExtra, servedCells, type ClassSize, type DayDemand, type DemandDay, type DescribedCells, type GateCell, type OfferedItem, type Period, type ServedCell } from '@school-allocation/school-core'
-import { formatDay, instantInSchoolZone, localDateOf, localTimeOf, nextDay } from './format.ts'
+import type { BlockedView, Item, ItemBrings } from '@school-allocation/api-contracts'
+import { blockedBy, describeCells, gateRefused, isExtra, type DayDemand, type DescribedCells, type GateCell, type OfferedItem, type ServedCell } from '@school-allocation/school-core'
+import { formatDay, localDateOf, localTimeOf } from './format.ts'
 import { t } from './i18n.ts'
-
-/** The demand's days with their cells as spans, from the grid: what the server counted by. */
-export function daysOf(demand: readonly DayDemand[], grid: readonly Period[]): DemandDay[] {
-  return demand.map((day) => {
-    const startMs = Date.parse(instantInSchoolZone(day.date, '00:00'))
-    const endMs = Date.parse(instantInSchoolZone(nextDay(day.date), '00:00'))
-    return { date: day.date, frame: day.frame, cells: demandCells(day.frame, grid, (time) => Date.parse(instantInSchoolZone(day.date, time)), { startMs, endMs }) }
-  })
-}
 
 /** An activity as the demand sees it, from the item a page holds. */
 export function offerOf(item: { places: number, fixedClasses: readonly string[], eligibleGrades: readonly number[], eligibleClasses: readonly string[], sessions: readonly { startsAt: string, endsAt: string }[] }): OfferedItem {
@@ -36,28 +26,16 @@ export function cellsText(described: readonly DescribedCells[], spoken = false):
 }
 
 /**
- * What an activity brings, as the organizer's table says it: the cells
- * short of the target once the activity's own share is taken off what the
- * demand offers there; null when it serves no cell. A cell the split gives
- * none of its places (a grade whose share rounds to nothing, a class
- * activity's own classes) is not one it brings places to.
+ * What a submitted activity brings, as the organizer's table says it, from
+ * the demand's `brings` (the cells it serves that the demand with it offers
+ * more in than without it, judged without it): those of them short of the
+ * target; enough places when none is; null when it adds places to no cell
+ * it serves (a grade a class activity keeps from it, one the other
+ * activities already give all they can).
  */
-export function bringsText(item: OfferedItem & { id: string }, demand: readonly DayDemand[], days: readonly DemandDay[], classes: readonly ClassSize[], shares: readonly ItemShare[], percent: number): string | null {
-  const shareOf = (cell: { date: string, period: number | null, grade: number }) => shares.find((s) => s.itemId === item.id && s.date === cell.date && s.period === cell.period && s.grade === cell.grade)?.places ?? 0
-  const served = servedCells(item, days, classes).filter((cell) => shareOf(cell) > 0)
-  if (served.length === 0) return null
-  const without: DayDemand[] = demand.map((day) => ({
-    ...day,
-    grades: day.grades.map((g) => ({
-      ...g,
-      cells: g.cells.map((cell) => {
-        const share = shares.find((s) => s.itemId === item.id && s.date === day.date && s.period === cell.period && s.grade === g.grade)?.places ?? 0
-        return { ...cell, offered: Math.max(0, cell.offered - share) }
-      }),
-    })),
-  }))
-  const judged = gateCells(served, without, percent)
-  const under = judged.filter((cell) => !cell.reached)
+export function bringsText(brings: ItemBrings | undefined, demand: readonly DayDemand[]): string | null {
+  if (brings === undefined || brings.cells.length === 0) return null
+  const under = brings.cells.filter((cell) => !cell.reached)
   return under.length === 0 ? t.campaign.items.bringsNothing : t.campaign.items.brings(cellsText(describeCells(under, demand)))
 }
 
@@ -82,17 +60,6 @@ export function blockedLine(item: Item, items: readonly Item[], classes: readonl
   const titles = found.by.map((b) => items.find((other) => other.id === b.itemId)?.title ?? '')
   const named = t.campaign.items.blockedTitles(titles)
   return found.nobody ? t.campaign.items.blockedNobody(named, titles.length) : t.campaign.items.blockedGrades(found.grades, named, titles.length)
-}
-
-/**
- * The served cells an activity brings places to: those where the demand
- * with it offers more than the demand without it. A cell a session touches
- * but whose grade cannot rank the activity (its class is in a class
- * activity overlapping it) is served by the gate's count and gets nothing.
- */
-export function cellsAddedBy(served: readonly GateCell[], before: readonly DayDemand[], after: readonly DayDemand[]): GateCell[] {
-  const offeredIn = (demand: readonly DayDemand[], cell: GateCell) => demand.find((d) => d.date === cell.date)?.grades.find((g) => g.grade === cell.grade)?.cells.find((c) => c.period === cell.period)?.offered ?? 0
-  return served.filter((cell) => offeredIn(after, cell) > offeredIn(before, cell))
 }
 
 /** The refusal's sentences, one per day, from the cells the gate judged: the document's "Am Mo., 21.06. hat jede Schulstufe … in der 2. und 3. EH ihr Ziel erreicht." */
