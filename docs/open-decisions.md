@@ -203,6 +203,14 @@ The project lead's decisions of 2026-11-07, later the same day; they amend "Cred
 
 The school's feedback of 2026-11-10: the same activity was submitted twice ("Schach" for one grade), because a teacher saw of the others only what was approved. Decided with the owner the same day: **a switch per registration** (`teachers_see_proposed`), **off unless the organizer turns it on**, for registrations that exist and new ones alike, set until the window opens as the window's other settings are. With it the teachers of the roster get the activities others have submitted in the registration's list, as they get the approved ones: to see, not to change. **A draft (a returned activity included) and a withdrawn activity stay their own people's and the organizers'**, whatever the switch says. Students never get a submitted activity. No check for similar titles: the list shows what is there, and the two teachers talk.
 
+## Activities class activities keep classes from (2026-12-16)
+
+The school's feedback on the demand of 2026-12-11: on the sports day a rally for the 5th and 6th grades ran until 13:10, into the final of the lower school's tournament, a class activity of all its classes from 12:20. A class never ranks an activity that overlaps one of its class activities, so nobody could choose the rally; the organizer's list said so only by the missing "hilft bei". Decided with the owner on 2026-12-16:
+
+- **A warning, not a refusal**: the form, the review page and the organizer's list say when the submitted and approved class activities keep every class an activity is open to from it, naming them with the span shared (school-core `blockedBy`; the check's `blocked`, the list from the activities it has). A teacher who moves the activity or changes its grades settles it; nothing is refused, as an activity may be meant for the few out of their class activity.
+- **Said for nobody, or for the grades an activity names**: an activity whose lists name grades or classes is told of each named grade all of whose classes are kept from it (sports games for the 6th to the 11th grade until 13:10, the 6th to 8th in the final). One open to every grade is told only when nobody may choose it: on a day of class trips, the classes away are no news.
+- Like the class conflicts, the warning names the other class activity, submitted or approved, to whoever checks theirs; drafts keep nobody from anything.
+
 ## Still open
 
 Nothing from the decision list of 2026-10-27 is open any more. Open from the school's concept

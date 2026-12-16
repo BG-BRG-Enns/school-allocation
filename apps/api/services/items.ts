@@ -7,12 +7,12 @@
 
 import { requireFound } from '../lib/errors.ts'
 
-import type { ItemCheckBody, ItemCheckResponse, ClassConflictView } from '@school-allocation/api-contracts/catalogue'
-import { acceptsProposals, addedCells, checkItem, classConflicts, demandByDay, gateCells, gateRefused, isExtra, isStaffOnly, itemTransition, lengthStandings, servedCells, type CampaignState, type ClassActivity, type Frame, type GateCell, type ItemState, type OfferedItem } from '@school-allocation/school-core'
+import type { BlockedView, ItemCheckBody, ItemCheckResponse, ClassConflictView } from '@school-allocation/api-contracts/catalogue'
+import { acceptsProposals, addedCells, blockedBy, checkItem, classConflicts, demandByDay, gateCells, gateRefused, isExtra, isStaffOnly, itemTransition, lengthStandings, servedCells, type CampaignState, type ClassActivity, type Frame, type GateCell, type ItemState, type OfferedItem } from '@school-allocation/school-core'
 import { actorOf, type Caller } from '../lib/actor.ts'
 import { appendAudit, lockScope, SCHOOL_SCOPE } from '../lib/audit.ts'
 import { sessionCredits, windowsOf } from '../lib/credits.ts'
-import { lockedCampaign, readCampaign } from '../lib/dao/campaigns.ts'
+import { lockedCampaign, readCampaign, rosterClassSizes } from '../lib/dao/campaigns.ts'
 import { knownCategories } from '../lib/dao/categories.ts'
 import * as store from '../lib/dao/items.ts'
 import { deleteItemPlacements } from '../lib/dao/pre-assignments.ts'
@@ -378,6 +378,16 @@ async function classConflictsOf(client: Queryable, campaignId: string, candidate
   })
 }
 
+/** Whom the campaign's submitted and approved class activities keep from an activity (school-core blockedBy), each named by its title: the form and the review page say so. */
+async function blockedOf(client: Queryable, campaign: Campaign, itemId: string, shape: OfferedItem): Promise<BlockedView | null> {
+  const self = itemId.toLowerCase()
+  const others = (await store.listCampaignItems(client, campaign.id)).filter((item) => (item.state === 'proposed' || item.state === 'approved') && item.fixedClasses.length > 0 && item.id !== self)
+  const found = blockedBy({ id: self, ...shape }, await rosterClassSizes(client, campaign), others.map((item) => ({ id: item.id, ...shapeOf(item) })))
+  if (found === null) return null
+  const titles = new Map(others.map((item) => [item.id, item.title]))
+  return { nobody: found.nobody, grades: found.grades, by: found.by.map((b) => ({ itemId: b.itemId, title: titles.get(b.itemId) ?? '', startsAt: new Date(b.startMs).toISOString(), endsAt: new Date(b.endMs).toISOString() })) }
+}
+
 /** Refuses a class activity that would put a class into two class activities at once. */
 async function refuseClassConflicts(client: Queryable, campaignId: string, candidate: ClassActivity): Promise<void> {
   const conflicts = await classConflictsOf(client, campaignId, candidate)
@@ -439,6 +449,7 @@ export async function checkItemOffer(db: Database, campaign: Campaign, body: Ite
   if (shape === null) throw new ApplicationError('validation_failed')
   const { before, after, served, cells, refused } = await gateFor(db, campaign, itemId, shape, previous)
   const classActivity = shape.fixedClasses.length > 0
+  const extra = isExtra(sessionInputs(sessions))
   return {
     before,
     after,
@@ -453,7 +464,9 @@ export async function checkItemOffer(db: Database, campaign: Campaign, body: Ite
     // the window the message names.
     length: lengthStandings({ sessions: sessionInputs(sessions), rules: shape }, minimumsIn(campaign), campaign.projectDays, windowsOf(campaign.projectDays, framesIn(campaign), await readPeriods(db))),
     // Serving no cell is not being an extra: a session wholly in a break inside the frame credits its minutes and is ranked.
-    extra: isExtra(sessionInputs(sessions)),
+    extra,
+    // An extra is ranked by nobody, kept from it or not.
+    blocked: extra ? null : await blockedOf(db, campaign, itemId ?? '', shape),
   }
 }
 

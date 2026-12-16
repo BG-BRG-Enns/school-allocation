@@ -81,6 +81,8 @@ For an activity with the whole class, you enter under **Not taking part** who do
 
 Below the sessions the form shows whether your activity helps where places are still missing. If there are already enough places at its time, the organisation can lock submitting; then choose another time or offer the activity to a year that still lacks places as well.
 
+Students never choose anything that overlaps a class activity of their class. If your activity overlaps class activities of every class you offer it to, nobody can choose it. The form tells you so, with the class activity and the time they share, and likewise when a year you chose cannot choose it for that reason. Then move the time or change the years.
+
 If the organisation returns your activity, its **Feedback from the organisation** is at the top of the form. Change what it mentions and submit it again.
 
 ![The activities table with the filter Only mine: under the day it starts on, one's own activity, submitted and marked "teachers only"](/bilder/en/aktivitaeten-nach-tag.png)

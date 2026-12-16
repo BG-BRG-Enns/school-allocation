@@ -798,6 +798,9 @@ export const en: Messages = {
       allGrades: 'all',
       brings: (cells: string) => `helps with: ${cells}`,
       bringsNothing: 'enough places',
+      blockedNobody: (titles: string, count: number) => `nobody can choose it: overlaps ${byCount(count, 'the class activity', 'the class activities')} ${titles}`,
+      blockedGrades: (grades: readonly number[], titles: string, count: number) => `not for ${byCount(grades.length, 'Year', 'Years')} ${grades.join(', ')}: overlaps ${byCount(count, 'the class activity', 'the class activities')} ${titles}`,
+      blockedTitles: (titles: readonly string[]) => titles.map((title) => `‘${title}’`).join(', '),
       leadLimited: (days: string) => `Lead not available, or only if needed, on ${days}`,
       /** The companions named against the number the lead wants: "Companions 1 of 2". */
       companionsOf: (named: number, wanted: number) => `Companions ${named} of ${wanted}`,
@@ -952,6 +955,11 @@ export const en: Messages = {
       organizerAnyway: 'As the organisation you may submit and approve it anyway.',
     },
     conflict: (className: string, day: string, from: string, to: string, title: string, lead: string) => `${className} is already in ‘${title}’ (lead: ${lead}) on ${day} from ${from} to ${to}. A class can be in one class activity at a time.`,
+    blocked: {
+      nobody: (by: string) => `Nobody can choose this activity: every class it is offered to is in a class activity at that time (${by}).`,
+      grades: (grades: readonly number[], by: string) => `${byCount(grades.length, 'Year', 'Years')} ${grades.join(', ')} cannot choose this activity: every class of ${byCount(grades.length, 'this year', 'these years')} is in a class activity at that time (${by}).`,
+      by: (title: string, day: string, from: string, to: string) => `‘${title}’, ${day}, ${from}–${to}`,
+    },
     participants: {
       heading: (count: number) => `${byCount(count, 'Participant', 'Participants')} (${count})`,
       cancelled: 'This activity is cancelled: the allocation did not reach its minimum number of participants.',

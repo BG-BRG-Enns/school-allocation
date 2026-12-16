@@ -131,6 +131,8 @@ export { addedCells, demandAround, describeCells, gateCells, gateRefused, grades
 
 export { allClassConflicts, classConflicts, type ClassActivity, type ClassConflict } from './class-conflicts.ts'
 
+export { blockedBy, type Blocked, type BlockedShape, type Blocker } from './blocked.ts'
+
 export { effectivePlacements, PLACEMENT_SOURCES, rankablePlaces, type EffectivePlacements, type LeftClassItem, type PlacedItem, type PlacementRow, type PlacementSource } from './placements.ts'
 
 export { AVAILABILITY_STATUSES, compareBySurname, mayTakePlace, surnameOf, type AvailabilityStatus } from './planning.ts'

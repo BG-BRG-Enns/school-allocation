@@ -74,6 +74,7 @@ mail defaults and the handbooks. A new string uses these words; a new concept ge
 | first submission | Eingereicht am | Submitted on | the first time an activity was submitted; a return and a resubmission keep it |
 | review page | Eingereichte Aktivitäten prüfen; "3 von 12"; Überspringen | Review submissions; "3 of 12"; Skip | the submitted activities one after the other, by the first submission |
 | class conflict | "Eine Klasse kann zur selben Zeit nur in einer Klassenaktivität sein." | "A class can be in one class activity at a time." | two class activities naming one class with overlapping sessions |
+| kept from an activity | "Niemand kann diese Aktivität wählen"; "für niemanden wählbar"; "für die 6. Schulstufe nicht wählbar" | "Nobody can choose this activity"; "nobody can choose it"; "not for Year 6" | a class activity of every class it is open to, or of a grade it names, overlaps it (school-core `blockedBy`); a warning, never a refusal |
 | place headroom (`placeHeadroomPercent`) | Ziel; "Plätze über dem Bedarf, in Prozent"; "unter dem Ziel" | target; "extra places to offer (%)"; "short of the target" | the need and 20 % on top by default |
 | availability | Verfügbarkeit; verfügbar · nicht verfügbar · nur wenn nötig | availability; available · unavailable · if needed | no reason is ever asked |
 | lead, companions | Leitung, leitet; Begleitung, begleitet | lead, leads; companions, accompanies | stored: the creator of a new activity when among its teachers; whoever is added accompanies |

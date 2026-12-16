@@ -32,7 +32,8 @@ interface Ready extends Harness {
 
 type GateCell = { date: string, period: number | null, grade: number, needing: number, target: number, offered: number, reached: boolean }
 type Conflict = { className: string, itemId: string, title: string, lead: { displayName: string, shortName: string | null }, startsAt: string, endsAt: string }
-type Check = { before: unknown[], after: unknown[], served: GateCell[], cells: GateCell[], refused: boolean, locked: boolean, conflicts: Conflict[], extra: boolean }
+type Blocked = { nobody: boolean, grades: number[], by: { itemId: string, title: string, startsAt: string, endsAt: string }[] }
+type Check = { before: unknown[], after: unknown[], served: GateCell[], cells: GateCell[], refused: boolean, locked: boolean, conflicts: Conflict[], extra: boolean, blocked: Blocked | null }
 
 /** Sara and Tim in 5A (grade 9, so the target of a cell is 3 places), three teachers; a registration taking proposals, Monday framed 2–6. */
 async function school(t: Parameters<typeof harness>[0]): Promise<Ready> {
@@ -234,4 +235,22 @@ test('the check says whether the activity is an extra: wholly outside the window
   const inBreak = await check('10:15', '10:30')
   assert.deepEqual([inBreak.extra, inBreak.served], [false, []])
   assert.equal((await check('08:30', '10:15')).extra, false)
+})
+
+test('the check says whom a submitted class activity keeps from the activity: nobody may rank one that runs into the final of all its classes', DB, async (t) => {
+  const s = await school(t)
+  const id = s.campaign.id
+  const url = `/api/campaigns/${id}/items`
+  const check = async (title: string, sessions: { startsAt: string, endsAt: string }[]) => (await send<Check>(s, s.bernd, 'POST', `${url}/check`, { item: { title, places: 20, eligibleGrades: [9], teachers: [s.berndPerson], sessions } })).body
+  // Carla's final for 5A, the only class of grade 9, in the 6th period on Monday and on Tuesday evening: a draft keeps nobody from anything.
+  const finale = await send<Item>(s, s.carla, 'POST', url, { title: 'Finale', places: 0, fixedClasses: ['5A'], cancellableBelowMin: false, teachers: [s.carlaPerson], sessions: [session(MONDAY, '12:20', '13:10'), session(TUESDAY, '18:00', '20:00')] })
+  assert.equal(finale.status, 201, JSON.stringify(finale.body))
+  assert.equal((await check('Rallye', [session(MONDAY, '08:30', '13:10')])).blocked, null)
+  // Submitted, it keeps grade 9 from a rally until 13:10: the check names it with the time they share.
+  assert.equal((await send(s, s.carla, 'POST', `/api/items/${finale.body.id}/propose`)).status, 200)
+  assert.deepEqual((await check('Rallye', [session(MONDAY, '08:30', '13:10')])).blocked, { nobody: true, grades: [9], by: [{ itemId: finale.body.id, title: 'Finale', startsAt: '2027-06-21T10:20:00.000Z', endsAt: '2027-06-21T11:10:00.000Z' }] })
+  // Ending at 12:15, the rally is clear of it; an evening extra on Tuesday is ranked by nobody anyway, kept from it or not.
+  assert.equal((await check('Rallye', [session(MONDAY, '08:30', '12:15')])).blocked, null)
+  const evening = await check('Theater', [session(TUESDAY, '19:00', '21:00')])
+  assert.deepEqual([evening.extra, evening.blocked], [true, null])
 })
