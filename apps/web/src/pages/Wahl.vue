@@ -19,7 +19,7 @@ import { withBase } from '../lib/base.ts'
 import { useFeedback } from '../lib/feedback.ts'
 import { datesBetween, formatDay, formatFee, formatSpan, formatWhenShort, includesNight, instantInSchoolZone, localDateOf, localTimeOf, nextDay } from '../lib/format.ts'
 import { groupByStartDay, type DayGroup } from '../lib/item-order.ts'
-import { bringsText, daysOf, offerOf } from '../lib/offer-cells.ts'
+import { blockedLine, bringsText, daysOf, offerOf } from '../lib/offer-cells.ts'
 import { useUiState } from '../lib/ui-state.ts'
 import { t } from '../lib/i18n.ts'
 import { CAMPAIGN_STATE_LABELS, CHOICE_STATE_LABELS, ITEM_STATE_LABELS, MAIL_KIND_LABELS, MAIL_STATE_LABELS, RULE_PROBLEM_LABELS, RULE_UNIT_LABELS, WINDOW_LABELS } from '../lib/labels.ts'
@@ -209,6 +209,9 @@ const bringsOf = computed(() => {
   const classes = memberClasses.value.map((cl) => ({ ...cl, students: 0 }))
   return new Map(items.value.filter((item) => item.state === 'proposed' && item.places > 0).map((item) => [item.id, bringsText({ id: item.id, ...offerOf(item) }, demand.value, days, classes, shares.value, c.placeHeadroomPercent) ?? '']))
 })
+
+/** Whom class activities keep from each activity (organizers, who see every one): the list's line, '' where nobody is kept. */
+const blockedOf = computed(() => organizes.value ? new Map(items.value.map((item) => [item.id, blockedLine(item, items.value, memberClasses.value)])) : new Map<string, string>())
 
 /** Class activities that put a class into two at once, among the approved ones: what the publication warns of. */
 const approvedConflicts = computed(() => {
@@ -1509,6 +1512,12 @@ function onSubmitPending(): void {
                   class="muted"
                 >
                   {{ bringsOf.get(item.id) }}
+                </p>
+                <p
+                  v-if="blockedOf.get(item.id)"
+                  class="alert"
+                >
+                  {{ blockedOf.get(item.id) }}
                 </p>
               </td>
               <td>{{ gradesText(item) }}</td>

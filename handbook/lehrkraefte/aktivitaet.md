@@ -81,6 +81,8 @@ Bei einer Aktivität mit der ganzen Klasse trägst du unter **Nimmt nicht teil**
 
 Unter den Terminen zeigt das Formular, ob deine Aktivität dort hilft, wo noch Plätze fehlen. Gibt es zu ihrer Zeit schon genug Plätze, kann die Organisation das Einreichen sperren; wähle dann eine andere Zeit oder biete die Aktivität auch einer Schulstufe an, für die noch Plätze fehlen.
 
+Schüler\*innen wählen nichts, was sich mit einer Klassenaktivität ihrer Klasse überschneidet. Überschneidet sich deine Aktivität mit Klassenaktivitäten aller Klassen, für die du sie anbietest, kann sie also niemand wählen. Das Formular sagt es dir, mit der Klassenaktivität und der Zeit, in der sie sich überschneiden, ebenso, wenn eine Schulstufe, die du ausgewählt hast, deshalb nicht wählen kann. Verschiebe dann die Zeit oder ändere die Schulstufen.
+
 Gibt die Organisation deine Aktivität zurück, steht ihre **Rückmeldung** oben im Formular. Ändere, was sie anspricht, und reiche sie noch einmal ein.
 
 ![Die Tabelle der Aktivitäten mit dem Filter Nur meine: unter dem Tag, an dem sie beginnt, die eigene Aktivität, eingereicht und mit „nur Lehrkräfte“ markiert](/bilder/de/aktivitaeten-nach-tag.png)

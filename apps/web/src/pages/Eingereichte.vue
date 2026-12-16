@@ -18,7 +18,7 @@ import { useFeedback } from '../lib/feedback.ts'
 import { datesBetween, formatDay, formatFee, formatSpanOnGrid, formatWhenShort, localDateOf, localTimeOf } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
 import { byStart } from '../lib/item-order.ts'
-import { cellsAddedBy, cellsText } from '../lib/offer-cells.ts'
+import { blockedSentence, cellsAddedBy, cellsText } from '../lib/offer-cells.ts'
 import { useUiState } from '../lib/ui-state.ts'
 import { usePageTitle } from '../lib/page-title.ts'
 
@@ -150,6 +150,8 @@ const brings = computed(() => {
   const under = cellsAddedBy(c.served, c.before, c.after).filter((cell) => !cell.reached)
   return under.length > 0 ? t.campaign.items.brings(cellsText(describeCells(under, c.before))) : t.campaign.items.bringsNothing
 })
+/** Whom class activities keep from the activity, from the check. */
+const blocked = computed(() => (check.value?.blocked ? blockedSentence(check.value.blocked) : ''))
 const conflicts = computed(() => (check.value?.conflicts ?? []).map((c: ClassConflictView) => t.item.conflict(c.className, formatDay(localDateOf(c.startsAt)), localTimeOf(c.startsAt), localTimeOf(c.endsAt), c.title, c.lead.shortName ?? c.lead.displayName)))
 /** The days the activity falls short of their minimum length: a shortfall shows when the minimum was raised after the submission. */
 const lengthLines = computed(() => (check.value?.length ?? []).filter((l) => !l.met).map((l) => ({
@@ -324,6 +326,13 @@ function onSubmitAsking(): void {
           role="status"
         >
           {{ line }}
+        </p>
+        <p
+          v-if="blocked"
+          class="alert"
+          role="status"
+        >
+          {{ blocked }}
         </p>
         <p
           v-for="line in lengthLines"

@@ -154,6 +154,14 @@ export const ClassConflictSchema = StrictObject({
 })
 export type ClassConflictView = Static<typeof ClassConflictSchema>
 
+/** Whom class activities keep from an activity (school-core blockedBy): whether nobody it is open to may rank it, the grades kept from it, and each class activity that does it, with the span they share. */
+export const BlockedSchema = StrictObject({
+  nobody: Type.Boolean(),
+  grades: Type.Array(Type.Number()),
+  by: Type.Array(StrictObject({ itemId: Type.String(), title: Type.String(), startsAt: Type.String(), endsAt: Type.String() })),
+})
+export type BlockedView = Static<typeof BlockedSchema>
+
 /** What a submission would meet: the activity as the form holds it, a stored one by id, or both (the form's shape judged as that stored activity's resubmission). */
 export const ItemCheckBody = StrictObject({ item: Type.Optional(ItemBody), itemId: Type.Optional(Uuid) })
 export type ItemCheckBody = Static<typeof ItemCheckBody>
@@ -173,6 +181,8 @@ export const ItemCheckResponse = StrictObject({
   length: Type.Array(LengthStandingSchema),
   /** Whether the activity credits nothing on any day, wholly outside the window (school-core isExtra): students do not rank it, its teachers place them. */
   extra: Type.Boolean(),
+  /** Whom the submitted and approved class activities keep from it (school-core blockedBy); null when nobody it names is, and for an extra. */
+  blocked: Type.Union([BlockedSchema, Type.Null()]),
 })
 export type ItemCheckResponse = Static<typeof ItemCheckResponse>
 

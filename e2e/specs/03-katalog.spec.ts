@@ -116,6 +116,13 @@ test('eine Lehrkraft reicht eine Aktivität ein, eine Klassenaktivität nähme g
   // For the upper school, whose Monday morning it fits.
   const grades = page.getByRole('group', { name: t.item.participation.eligibleGrades })
   for (const grade of CLIMBING.grades) await grades.getByLabel(`${grade}.`, { exact: true }).check()
+  // Not for the 11th grade: its classes are on their trip on Monday, so the form says they cannot choose it, with the trip and the time the two share.
+  const trip = SCHOOL.items.find((item) => item.key === 'mon-tue-7th-trip')?.title ?? ''
+  const keptAway = t.item.blocked.grades([11], t.item.blocked.by(trip, day('2034-07-03'), '08:30', '12:15'))
+  await grades.getByLabel('11.', { exact: true }).check()
+  await expect(page.getByText(keptAway)).toBeVisible()
+  await grades.getByLabel('11.', { exact: true }).uncheck()
+  await expect(page.getByText(keptAway)).toHaveCount(0)
   await page.getByLabel(t.item.fee.amount).fill(sample.climbingFee)
   await page.getByLabel(t.item.fee.note).fill(sample.climbingFeeNote)
   await page.getByRole('group', { name: t.item.categories.intro }).getByLabel(sample.sport).check()

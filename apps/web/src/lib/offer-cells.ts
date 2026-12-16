@@ -4,9 +4,9 @@
 // days and the school's grid the way the server builds them, so a page can
 // tell which cells an activity touches without asking.
 
-import type { ItemShare } from '@school-allocation/api-contracts'
-import { demandCells, describeCells, gateCells, gateRefused, servedCells, type ClassSize, type DayDemand, type DemandDay, type DescribedCells, type GateCell, type OfferedItem, type Period, type ServedCell } from '@school-allocation/school-core'
-import { formatDay, instantInSchoolZone, nextDay } from './format.ts'
+import type { BlockedView, Item, ItemShare } from '@school-allocation/api-contracts'
+import { blockedBy, demandCells, describeCells, gateCells, gateRefused, isExtra, servedCells, type ClassSize, type DayDemand, type DemandDay, type DescribedCells, type GateCell, type OfferedItem, type Period, type ServedCell } from '@school-allocation/school-core'
+import { formatDay, instantInSchoolZone, localDateOf, localTimeOf, nextDay } from './format.ts'
 import { t } from './i18n.ts'
 
 /** The demand's days with their cells as spans, from the grid: what the server counted by. */
@@ -59,6 +59,29 @@ export function bringsText(item: OfferedItem & { id: string }, demand: readonly 
   const judged = gateCells(served, without, percent)
   const under = judged.filter((cell) => !cell.reached)
   return under.length === 0 ? t.campaign.items.bringsNothing : t.campaign.items.brings(cellsText(describeCells(under, demand)))
+}
+
+/** The sentence of the form and the review page for whom class activities keep from an activity (the check's `blocked`). */
+export function blockedSentence(blocked: BlockedView): string {
+  const by = blocked.by.map((b) => t.item.blocked.by(b.title, formatDay(localDateOf(b.startsAt)), localTimeOf(b.startsAt), localTimeOf(b.endsAt))).join('; ')
+  return blocked.nobody ? t.item.blocked.nobody(by) : t.item.blocked.grades(blocked.grades, by)
+}
+
+/**
+ * The organizer's list's line for an activity that class activities keep
+ * classes from (school-core blockedBy, as the check finds it), worked out
+ * from the activities the list has: the submitted and approved class
+ * activities keep, a withdrawn activity and an extra say nothing; '' when
+ * there is nothing to say.
+ */
+export function blockedLine(item: Item, items: readonly Item[], classes: readonly { className: string, grade: number }[]): string {
+  if (item.state === 'withdrawn' || isExtra(item.sessions)) return ''
+  const others = items.filter((other) => (other.state === 'proposed' || other.state === 'approved') && other.fixedClasses.length > 0).map((other) => ({ id: other.id, ...offerOf(other) }))
+  const found = blockedBy({ id: item.id, ...offerOf(item) }, classes, others)
+  if (found === null) return ''
+  const titles = found.by.map((b) => items.find((other) => other.id === b.itemId)?.title ?? '')
+  const named = t.campaign.items.blockedTitles(titles)
+  return found.nobody ? t.campaign.items.blockedNobody(named, titles.length) : t.campaign.items.blockedGrades(found.grades, named, titles.length)
 }
 
 /**

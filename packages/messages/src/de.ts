@@ -818,6 +818,12 @@ export const de = {
       /** Where a submitted activity's places go, the cells still short of the target: "5. Schulstufe, 4.–5. EH". */
       brings: (cells: string) => `hilft bei: ${cells}`,
       bringsNothing: 'genug Plätze',
+      /** Class activities keep every class it is open to from it (school-core blockedBy); the class activities named as blockedTitles says them. */
+      blockedNobody: (titles: string, count: number) => `für niemanden wählbar: überschneidet sich mit ${byCount(count, 'der Klassenaktivität', 'den Klassenaktivitäten')} ${titles}`,
+      /** Class activities keep the classes of the grades its lists name from it. */
+      blockedGrades: (grades: readonly number[], titles: string, count: number) => `für die ${grades.join('., ')}. Schulstufe nicht wählbar: überschneidet sich mit ${byCount(count, 'der Klassenaktivität', 'den Klassenaktivitäten')} ${titles}`,
+      /** The class activities of a blocked line: "‚Finale‘, ‚Wien‘". */
+      blockedTitles: (titles: readonly string[]) => titles.map((title) => `‚${title}‘`).join(', '),
       /** The lead is not plainly available on a day of the activity; the days as format.ts formatDay writes them. */
       leadLimited: (days: string) => `Leitung am ${days} nicht oder nur wenn nötig verfügbar`,
       /** The companions named against the number the lead wants: "Begleitung 1 von 2". */
@@ -985,6 +991,13 @@ export const de = {
     },
     /** A class in two class activities at once: the other one, with its lead and the time they share. */
     conflict: (className: string, day: string, from: string, to: string, title: string, lead: string) => `Die ${className} ist am ${day} von ${from} bis ${to} schon in ‚${title}‘ (Leitung: ${lead}). Eine Klasse kann zur selben Zeit nur in einer Klassenaktivität sein.`,
+    /** Class activities that keep classes the activity is open to from it (school-core blockedBy): a class never chooses an activity that overlaps one of its class activities. */
+    blocked: {
+      nobody: (by: string) => `Niemand kann diese Aktivität wählen: Alle Klassen, für die sie angeboten wird, sind zu dieser Zeit in einer Klassenaktivität (${by}).`,
+      grades: (grades: readonly number[], by: string) => `Für die ${grades.join('., ')}. Schulstufe ist diese Aktivität nicht wählbar: Alle Klassen ${byCount(grades.length, 'dieser Schulstufe', 'dieser Schulstufen')} sind zu dieser Zeit in einer Klassenaktivität (${by}).`,
+      /** One class activity of the sentence, with the time it shares with this one: "‚Finale‘, Mo., 05.07., 12:20–13:10". */
+      by: (title: string, day: string, from: string, to: string) => `‚${title}‘, ${day}, ${from}–${to}`,
+    },
     participants: {
       heading: (count: number) => `Teilnehmer*innen (${count})`,
       cancelled: 'Diese Aktivität fällt aus: Bei der Zuteilung wurde die minimale Anzahl an Teilnehmer*innen nicht erreicht.',

@@ -34,6 +34,8 @@ If there are submitted activities, **Review submissions** above the table leads 
 
 **A class is in one class activity at a time.** A class activity whose class is already in a submitted or approved class activity at an overlapping time is refused at submission, not merely warned about: with a class entered twice, the allocation cannot be calculated. Whoever submits first has the class; two class activities on the same day without overlap are allowed, a trip over several days overlaps on each of them. The same applies when you change the classes or the times of a submitted or approved class activity. You resolve a conflict: take the class out of one activity, then the teacher submits the other. Before **Publish catalogue**, the step warns of conflicts among approved class activities that existed before this rule.
 
+**Whoever is in a class activity chooses nothing that overlaps it.** If an activity overlaps submitted or approved class activities of every class it is offered to, nobody can choose it; the table then says "nobody can choose it: overlaps the class activity ‘Final’" beside it. If it names years or classes and one of those years cannot choose it for that reason, it says "not for Year 6: …". The form and **Review submissions** say the same, with the time they share. An activity for every year on a day of class trips gets no note as long as some class can choose it. Nothing is refused: moving the activity or offering it differently is up to its lead.
+
 ## Places and demand
 
 ![Places and demand: a table per project day, the years as rows, Monday with its attendance frame a column per period, with need, target and offer](/bilder/en/bedarf.png)

@@ -19,7 +19,7 @@ import { ApiError } from '../lib/api-rules.ts'
 import { checkItem, createItem, placeStudent, loadCampaign, takeOutOfClassActivity, loadCampaignAvailability, loadCategories, loadClasses, loadDemand, loadItems, proposeItem, searchTeachers, setCompanions, updateItem, type Campaign, type Category, type ClassConflictView, type GateCellView, type Item, type ItemCheckResponse, type ItemInput, type ItemInvalidBody, type OtherActivity } from '../lib/campaigns-api.ts'
 import { useFeedback } from '../lib/feedback.ts'
 import { formatDay, instantInSchoolZone, localDateOf, localTimeOf, periodsOnGrid, touchedDates } from '../lib/format.ts'
-import { cellsAddedBy, cellsText, refusalText } from '../lib/offer-cells.ts'
+import { blockedSentence, cellsAddedBy, cellsText, refusalText } from '../lib/offer-cells.ts'
 import { describeCells } from '@school-allocation/school-core'
 import { t } from '../lib/i18n.ts'
 import { ASSIGNMENT_SOURCE_LABELS, CATALOGUE_PROBLEM_LABELS } from '../lib/labels.ts'
@@ -294,6 +294,8 @@ const gateHints = computed<{ text: string, alert: boolean }[]>(() => {
   return lines
 })
 const conflictHints = computed(() => (check.value?.conflicts ?? []).map(conflictText))
+/** Whom class activities keep from the activity, from the check: nobody it is open to, or the grades it names. */
+const blockedHint = computed(() => (check.value?.blocked ? blockedSentence(check.value.blocked) : ''))
 /** The days the activity falls short of their minimum length, from the check: what a save would refuse, and by how much to lengthen it. A day it meets says nothing. */
 const lengthHints = computed<{ text: string, alert: boolean }[]>(() => (check.value?.length ?? []).filter((l) => !l.met).map((l) => ({
   text: t.item.length.short(formatDay(l.date), l.missing, l.minimum, l.window?.starts ?? null, l.window?.ends ?? null),
@@ -969,6 +971,13 @@ async function save(propose: boolean): Promise<void> {
       role="status"
     >
       {{ hint }}
+    </p>
+    <p
+      v-if="blockedHint"
+      class="alert"
+      role="status"
+    >
+      {{ blockedHint }}
     </p>
     <p
       v-for="hint in gateHints"
