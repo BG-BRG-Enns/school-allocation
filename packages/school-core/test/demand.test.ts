@@ -107,6 +107,25 @@ test('poolPlaces hands a place on when that makes room: the activity open to bot
   assert.deepEqual([...poolPlaces(new Map([['B', 10], ['A', 10]]), [{ places: 1, for: both.for }])], [['A', 1], ['B', 0]])
 })
 
+test('poolPlaces gives every class the same in every order of the activities and of whom each is for', () => {
+  const needing = new Map([['A', 6], ['B', 4], ['C', 5]])
+  const offers = [
+    { places: 5, for: [{ className: 'A', cap: Infinity }, { className: 'B', cap: Infinity }] },
+    { places: 4, for: [{ className: 'B', cap: 2 }, { className: 'C', cap: Infinity }] },
+    { places: 3, for: [{ className: 'A', cap: Infinity }, { className: 'C', cap: Infinity }] },
+    { places: 2, for: [{ className: 'C', cap: Infinity }] },
+  ]
+  const orders = <T>(list: readonly T[]): T[][] => list.length <= 1
+    ? [[...list]]
+    : list.flatMap((first, k) => orders([...list.slice(0, k), ...list.slice(k + 1)]).map((rest) => [first, ...rest]))
+  // All 14 places given, near the need's proportion (5.6, 3.7, 4.7), the cap on B's second activity kept.
+  const expected = [['A', 5], ['B', 4], ['C', 5]]
+  for (const order of orders(offers)) {
+    assert.deepEqual([...poolPlaces(needing, order)], expected)
+    assert.deepEqual([...poolPlaces(needing, order.map((offer) => ({ ...offer, for: [...offer.for].reverse() })))], expected)
+  }
+})
+
 test('a framed day is counted per period: an activity counts in every period it touches, a part of one included', () => {
   // The document's table: 100 students, frame 2–6, the finale for all in the 6th; courses of 140, 125, 90, 60 places over the periods.
   const lower: ClassSize[] = [{ className: '1A', grade: 5, students: 50 }, { className: '1B', grade: 5, students: 50 }]
