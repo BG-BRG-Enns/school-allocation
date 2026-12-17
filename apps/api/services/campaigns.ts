@@ -4,8 +4,7 @@
 // they are: organizers see every campaign, teachers also the ones taking
 // proposals, everyone else what has been published.
 
-import { checkFrame, checkRules, demandByDay, demandCells, itemShares, ruleDemand, transition, type CampaignState, type ClassSize, type DayDemand, type DemandDay, type Frame, type OfferedItem, type RuleDemand } from '@school-allocation/school-core'
-import type { ItemShare } from '@school-allocation/api-contracts/campaigns'
+import { cellsAddedBy, checkFrame, checkRules, demandByDay, demandCells, gateCells, ruleDemand, servedCells, transition, type CampaignState, type ClassSize, type DayDemand, type DemandDay, type Frame, type GateCell, type OfferedItem, type RuleDemand } from '@school-allocation/school-core'
 import { type Actor, type Caller } from '../lib/actor.ts'
 import { appendAudit, lockScope, SCHOOL_SCOPE } from '../lib/audit.ts'
 import { campaignStudents } from '../lib/dao/choices.ts'
@@ -370,6 +369,8 @@ export interface DemandInputs {
   days: DemandDay[]
   /** The submitted and approved activities as they are stored, by id. */
   items: Map<string, OfferedItem>
+  /** Of them, the ids of the submitted ones, not yet approved. */
+  proposed: Set<string>
   /** A catalogue with what the placements change in it (lib/placements.ts): asked for each catalogue the demand is computed over, so one without an activity counts nobody as placed into it. */
   placed: (items: ReadonlyMap<string, OfferedItem>) => OfferedItem[]
 }
@@ -381,6 +382,7 @@ export async function demandInputs(db: Queryable, campaign: Campaign): Promise<D
   const rows = await store.listDemandSessions(db, campaign)
   // One row per session; an item counts in every cell one of its sessions touches.
   const items = new Map<string, OfferedItem>()
+  const proposed = new Set(rows.filter((row) => row.state === 'proposed').map((row) => row.id))
   for (const row of rows) {
     const item = items.get(row.id) ?? { fixedClasses: row.fixedClasses, eligibleGrades: row.eligibleGrades, eligibleClasses: row.eligibleClasses, places: row.places, sessions: [] }
     items.set(row.id, { ...item, sessions: [...item.sessions, { startMs: row.startsAt.getTime(), endMs: row.endsAt.getTime() }] })
@@ -389,7 +391,7 @@ export async function demandInputs(db: Queryable, campaign: Campaign): Promise<D
   // Whoever is placed directly takes a place and needs none; whoever is out of a class activity needs places like the rest.
   const classOf = new Map((await campaignStudents(db, campaign)).map((student) => [student.personId, student.className]))
   const placements = await listPlacements(db, campaign.id)
-  return { classes, days, items, placed: (catalogue) => [...withPlacements(catalogue, placements, classOf).values()] }
+  return { classes, days, items, proposed, placed: (catalogue) => [...withPlacements(catalogue, placements, classOf).values()] }
 }
 
 /**
@@ -397,19 +399,34 @@ export async function demandInputs(db: Queryable, campaign: Campaign): Promise<D
  * (D-13): the sizes of the classes taking part against the items that are
  * proposed or approved, by the cells their sessions touch: the periods of a
  * day's attendance frame, or the whole day. Drafts and withdrawn items
- * count for nothing. With `withShares`, per activity where its places go
- * (the organizer's table says what an activity brings).
+ * count for nothing. With `withBrings`, per submitted activity with places
+ * what it brings (the organizer's table says it), as the form and the
+ * review page judge it: the cells it serves that the demand with it offers
+ * more in than the demand without it, judged without it.
  */
-export async function campaignDemand(db: Queryable, campaign: Campaign, withShares = false): Promise<{ demand: DayDemand[], rules: RuleDemand[], shares: ItemShare[] }> {
-  const { classes, days, items, placed } = await demandInputs(db, campaign)
-  // In the catalogue's order, so an activity as the demand takes it is the one with the same place among the stored ones.
-  const offer = placed(items)
-  const demand = demandByDay(days, classes, offer)
-  const idOf = new Map([...items.keys()].map((id, index) => [offer[index] as OfferedItem, id]))
-  const shares = withShares ? itemShares(days, classes, offer).map((s) => ({ itemId: idOf.get(s.item) as string, date: s.date, period: s.period, grade: s.grade, places: s.places })) : []
-  if (campaign.rules.length === 0) return { demand, rules: [], shares }
+export async function campaignDemand(db: Queryable, campaign: Campaign, withBrings = false): Promise<{ demand: DayDemand[], rules: RuleDemand[], brings: { itemId: string, cells: GateCell[] }[] }> {
+  const inputs = await demandInputs(db, campaign)
+  const { classes, days, items, placed } = inputs
+  const demand = demandByDay(days, classes, placed(items))
+  const brings = withBrings ? submittedBrings(inputs, demand, campaign.placeHeadroomPercent) : []
+  if (campaign.rules.length === 0) return { demand, rules: [], brings }
   const offered = (await listCampaignItems(db, campaign.id)).filter((item) => item.state === 'proposed' || item.state === 'approved')
-  return { demand, rules: ruleDemand(campaign.rules, classes, offered, campaign.projectDays), shares }
+  return { demand, rules: ruleDemand(campaign.rules, classes, offered, campaign.projectDays), brings }
+}
+
+/** Per submitted activity with places what it brings: the cells it serves that `demand` offers more in than the demand without it, judged without it. */
+function submittedBrings({ classes, days, items, proposed, placed }: DemandInputs, demand: readonly DayDemand[], percent: number): { itemId: string, cells: GateCell[] }[] {
+  return [...proposed].flatMap((itemId) => {
+    const item = items.get(itemId)
+    if (item === undefined || item.places <= 0) return []
+    // Only the days it touches change without it; a cell's places are shared afresh, so they are counted again.
+    const served = servedCells(item, days, classes)
+    const touched = days.filter((day) => served.some((cell) => cell.date === day.date))
+    const others = new Map(items)
+    others.delete(itemId)
+    const before = demandByDay(touched, classes, placed(others))
+    return [{ itemId, cells: cellsAddedBy(gateCells(served, before, percent), before, demand) }]
+  })
 }
 
 function auditActor(actor: Actor) {

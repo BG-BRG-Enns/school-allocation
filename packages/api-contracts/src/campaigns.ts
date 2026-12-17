@@ -193,11 +193,14 @@ export type CatalogueResponse = Static<typeof CatalogueResponse>
 /** A rule for one grade before any list (school-core ruleDemand): the need left after class activities against the category's places. */
 export const RuleDemandSchema = StrictObject({ ruleId: Type.String(), grade: Type.Number(), students: Type.Number(), needed: Type.Number(), offered: Type.Number() })
 
-/** What one activity offers one grade in one cell (school-core itemShares), for the organizer's table: where an activity's places go. */
-export const ItemShareSchema = StrictObject({ itemId: Type.String(), date: Type.String(), period: Type.Union([Type.Number(), Type.Null()]), grade: Type.Number(), places: Type.Number() })
-export type ItemShare = Static<typeof ItemShareSchema>
+/** A cell an activity would serve, judged against the demand without it (school-core GateCell). */
+export const GateCellSchema = StrictObject({ date: Type.String(), period: Type.Union([Type.Number(), Type.Null()]), grade: Type.Number(), needing: Type.Number(), target: Type.Number(), offered: Type.Number(), reached: Type.Boolean() })
 
-export const DemandResponse = StrictObject({ demand: Type.Array(DayDemandSchema), rules: Type.Array(RuleDemandSchema), /** The shares per activity, for organizers; empty for everyone else. */ shares: Type.Array(ItemShareSchema) })
+/** What a submitted activity brings, for the organizer's table: the cells it serves that the demand with it offers more in than without it (school-core cellsAddedBy), judged without it. */
+export const ItemBringsSchema = StrictObject({ itemId: Type.String(), cells: Type.Array(GateCellSchema) })
+export type ItemBrings = Static<typeof ItemBringsSchema>
+
+export const DemandResponse = StrictObject({ demand: Type.Array(DayDemandSchema), rules: Type.Array(RuleDemandSchema), /** Per submitted activity with places what it brings, for organizers; empty for everyone else. */ brings: Type.Array(ItemBringsSchema) })
 export type DemandResponse = Static<typeof DemandResponse>
 
 export const RosterClassesResponse = StrictObject({ classes: Type.Array(StrictObject({ className: Type.String(), grade: Type.Number() })) })

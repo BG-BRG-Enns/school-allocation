@@ -60,6 +60,19 @@ export function gateRefused(cells: readonly GateCell[]): boolean {
   return cells.length > 0 && cells.every((cell) => cell.reached)
 }
 
+/**
+ * The judged cells an activity brings places to: those where the demand
+ * with it (`after`) offers more than the demand without it (`before`). A
+ * cell a session touches but whose grade cannot rank the activity (its
+ * class is in a class activity overlapping it) is served by the gate's
+ * count and gets nothing; nor does one whose grade the other activities
+ * already give all they can.
+ */
+export function cellsAddedBy(served: readonly GateCell[], before: readonly DayDemand[], after: readonly DayDemand[]): GateCell[] {
+  const offeredIn = (demand: readonly DayDemand[], cell: GateCell) => demand.find((d) => d.date === cell.date)?.grades.find((g) => g.grade === cell.grade)?.cells.find((c) => c.period === cell.period)?.offered ?? 0
+  return served.filter((cell) => offeredIn(after, cell) > offeredIn(before, cell))
+}
+
 const cellKey = (cell: ServedCell) => `${cell.date}|${cell.period ?? 'day'}|${cell.grade}`
 
 /**

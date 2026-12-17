@@ -4,7 +4,7 @@
 
 import { CLASS_NAME, GRADES, MAX_RULES, RULE_LIMITS, RULE_PROBLEM_CODES, RULE_UNITS } from '@school-allocation/school-core'
 import { Type, type Static } from 'typebox'
-import { CatalogueProblemSchema, DayDemandSchema, LengthStandingSchema } from './campaigns.ts'
+import { CatalogueProblemSchema, DayDemandSchema, GateCellSchema, LengthStandingSchema } from './campaigns.ts'
 import { Literals, MultiLineText, SingleLineText, StrictObject, Uuid } from './common.ts'
 import { AbsentStudentSchema } from './placements.ts'
 
@@ -139,8 +139,6 @@ export const ItemBody = StrictObject({
   categories: Type.Optional(Type.Array(Uuid, { maxItems: 10 })),
 })
 
-/** A cell an activity would serve, judged against the demand without it (school-core GateCell). */
-export const GateCellSchema = StrictObject({ date: Type.String(), period: Type.Union([Type.Number(), Type.Null()]), grade: Type.Number(), needing: Type.Number(), target: Type.Number(), offered: Type.Number(), reached: Type.Boolean() })
 export type GateCellView = Static<typeof GateCellSchema>
 
 /** A class activity's conflict with another: the class, the other activity with its lead, and the span they share. */

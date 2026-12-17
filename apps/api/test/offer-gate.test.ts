@@ -141,10 +141,13 @@ test('with the lock on, a teacher\'s submission is refused once every cell it se
   // Outside every frame (Tuesday has none, so the whole day is one cell short of its target): allowed.
   const tuesday = await send<Item>(s, s.bernd, 'POST', url, { title: 'Wandern', places: 4, teachers: [s.berndPerson], sessions: [session(TUESDAY, '08:00', '13:00')] })
   assert.equal((await send(s, s.bernd, 'POST', `/api/items/${tuesday.body.id}/propose`)).status, 200)
-  // The organizer's demand carries the shares per activity; a teacher's does not.
-  const demand = await get<{ shares: { itemId: string, period: number | null, grade: number, places: number }[] }>(s, s.anna, `/api/campaigns/${id}/demand`)
-  assert.ok(demand.body.shares.some((x) => x.itemId === first.body.id && x.period === 3 && x.grade === 9 && x.places === 12))
-  assert.deepEqual((await get<{ shares: unknown[] }>(s, s.bernd, `/api/campaigns/${id}/demand`)).body.shares, [])
+  // The organizer's demand says what each submitted activity brings, judged without it; a teacher's does not. The approved course is not asked about.
+  const demand = await get<{ brings: { itemId: string, cells: GateCell[] }[] }>(s, s.anna, `/api/campaigns/${id}/demand`)
+  const broughtBy = (itemId: string) => demand.body.brings.find((b) => b.itemId === itemId)?.cells
+  assert.equal(broughtBy(first.body.id), undefined)
+  assert.deepEqual(broughtBy(tuesday.body.id), [{ date: TUESDAY, period: null, grade: 9, needing: 2, target: 3, offered: 0, reached: false }], 'Tuesday had nothing')
+  assert.deepEqual(broughtBy(annas.body.id)?.map((c) => [c.period, c.offered, c.reached]), [[3, 17, true]], 'the 3rd period had the course and yoga already')
+  assert.deepEqual((await get<{ brings: unknown[] }>(s, s.bernd, `/api/campaigns/${id}/demand`)).body.brings, [])
   // With the lock off everything goes through.
   assert.equal((await send(s, s.anna, 'PATCH', `/api/admin/campaigns/${id}`, { ...setUp(s.campaign), lockNewOffers: false })).status, 200)
   const free = await send<Item>(s, s.bernd, 'POST', url, { title: 'Noch ein Kurs', places: 5, teachers: [s.berndPerson], sessions: [session(MONDAY, '09:25', '11:20')] })

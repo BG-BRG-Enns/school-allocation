@@ -93,4 +93,4 @@ The **Activities** table shows what is already on offer on each day: your own ac
 
 ![Places and demand: a table per project day, the years as rows, Monday with its attendance frame a column per period, with need, target and offer](/bilder/en/bedarf.png)
 
-**Places and demand** shows, for each project day and year, how many students still need a place and how many places are offered. The cells where places are still missing are marked: a new activity helps most there.
+**Places and demand** shows, for each project day and year, how many students still need a place and how many places are offered. With an attendance frame each period counts on its own, with the places of every activity that falls in it. Places open to several years count once, where they are missing most. The cells where places are still missing are marked: a new activity helps most there.

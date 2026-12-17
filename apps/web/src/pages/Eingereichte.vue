@@ -7,7 +7,7 @@
 // skip to the next. "3 von 12" says where one is; the overview is a link
 // away. Organizers only: every call the page makes is theirs.
 
-import { describeCells, isStaffOnly, type Period } from '@school-allocation/school-core'
+import { cellsAddedBy, describeCells, isStaffOnly, type Period } from '@school-allocation/school-core'
 import { computed, onMounted, ref, watch } from 'vue'
 import { ApiError } from '../lib/api-rules.ts'
 import { loadPeriods } from '../lib/admin-api.ts'
@@ -18,7 +18,7 @@ import { useFeedback } from '../lib/feedback.ts'
 import { datesBetween, formatDay, formatFee, formatSpanOnGrid, formatWhenShort, localDateOf, localTimeOf } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
 import { byStart } from '../lib/item-order.ts'
-import { blockedSentence, cellsAddedBy, cellsText } from '../lib/offer-cells.ts'
+import { blockedSentence, cellsText } from '../lib/offer-cells.ts'
 import { useUiState } from '../lib/ui-state.ts'
 import { usePageTitle } from '../lib/page-title.ts'
 

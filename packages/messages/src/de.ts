@@ -774,7 +774,7 @@ export const de = {
     },
     demand: {
       heading: 'Plätze und Bedarf',
-      intro: 'Je Projekttag und Schulstufe: wie viele Schüler*innen noch einen Platz suchen und wie viele Plätze angeboten werden. Das Ziel liegt etwas darüber, damit die Wünsche Platz haben. Markiert ist, wo noch Plätze fehlen: Dort hilft eine neue Aktivität am meisten.',
+      intro: 'Je Projekttag und Schulstufe: wie viele Schüler*innen noch einen Platz suchen und wie viele Plätze angeboten werden. Mit einem Anwesenheitsrahmen zählt jede Einheit für sich: die Plätze der Aktivitäten, die in sie fallen, auch nur zum Teil. Plätze, die mehreren Schulstufen offenstehen, zählen nur einmal, dort, wo sie am meisten fehlen. Das Ziel liegt etwas darüber, damit die Wünsche Platz haben. Markiert ist, wo noch Plätze fehlen: Dort hilft eine neue Aktivität am meisten.',
       /** One day's table, for a screen reader. */
       table: (day: string) => `Plätze und Bedarf am ${day}`,
       /** The one column of a day counted whole. */

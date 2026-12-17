@@ -211,6 +211,15 @@ The school's feedback on the demand of 2026-12-11: on the sports day a rally for
 - **Said for nobody, or for the grades an activity names**: an activity whose lists name grades or classes is told of each named grade all of whose classes are kept from it (sports games for the 6th to the 11th grade until 13:10, the 6th to 8th in the final). One open to every grade is told only when nobody may choose it: on a day of class trips, the classes away are no news.
 - Like the class conflicts, the warning names the other class activity, submitted or approved, to whoever checks theirs; drafts keep nobody from anything.
 
+## Places shared over a cell's activities (2026-12-16)
+
+The school's feedback on the demand of 2026-12-11: on a day of class trips the 7th grade was 9 places short of its target while the 5th and the 6th were 5 and 13 above theirs, and the sports day's counts made no sense to the organizer. The demand counted each activity's places for the classes it is open to in proportion to what each still needed, activity by activity, rounded each time: an activity for the 5th to 7th grades gave the 7th its proportion although the 5th and 6th had activities of their own besides, and over many small activities the rounding leaned to the big classes. Decided with the owner on 2026-12-16:
+
+- **The places of a cell are shared over its classes all at once** (school-core `poolPlaces`): place by place to the class with the least offered for its need (the place and a half more counted, Sainte-Laguë, so big and small classes round alike), an activity handing one of its places on when another activity can give the class it takes it from one instead. Each place counts once, where it is missing most; neither the order of the activities nor of the classes changes anything; a cell is rounded once, not each activity in it. What the grades are offered together stays what the activities can reach.
+- **A class of whom only some may take an activity** (the rest in a class activity it overlaps, or placed into another activity overlapping it) is given no more of its places than those some: a course for a class back from its trip at eleven, which started during the trip, counts one place for the one who stayed, not its places. A class all of whose students needing a place may take it is given what the sharing gives, the headroom included.
+- **What a submitted activity brings**, on the organizer's list, is judged as the form and the review page judge it: the cells it serves that the demand with it offers more in than the demand without it, judged without it (the demand's `brings`, school-core `cellsAddedBy`). Under the sharing an activity's own places are no longer a share of its own; the demand's `shares` and `itemShares` are gone.
+- The page says how it counts: with a frame each period on its own, an activity in every period it falls in, places open to several grades once.
+
 ## Still open
 
 Nothing from the decision list of 2026-10-27 is open any more. Open from the school's concept

@@ -8,7 +8,7 @@ export type { CampaignRule, DayDemand, RuleDemand, RuleUnit } from '@school-allo
 import type { AvailabilityStatus, CampaignChanges, CompanionsBody, ItemCheckBody, ItemInput } from '@school-allocation/api-contracts'
 import { apiRequest } from './api.ts'
 
-export type { Campaign, CampaignChanges, Category, CampaignCounts, CampaignView, CampaignWindow, ChoiceState, ChoiceView, ClassConflictView, ClassStatus, CompanionsItemView, CompanionsResponse, GateCellView, GroupView, Item, ItemCheckResponse, ItemInput, ItemInvalidBody, ItemShare, MissingStudent, RankingInvalidBody, SessionInput } from '@school-allocation/api-contracts'
+export type { Campaign, CampaignChanges, Category, CampaignCounts, CampaignView, CampaignWindow, ChoiceState, ChoiceView, ClassConflictView, ClassStatus, CompanionsItemView, CompanionsResponse, GateCellView, GroupView, Item, ItemCheckResponse, ItemInput, ItemBrings, ItemInvalidBody, MissingStudent, RankingInvalidBody, SessionInput } from '@school-allocation/api-contracts'
 /** The school's categories, for the activity form, the catalogue, the choice page and the rules. */
 export const loadCategories = () => apiRequest(endpoints.getCategories, { })
 export const loadCampaigns = () => apiRequest(endpoints.getCampaigns, { })

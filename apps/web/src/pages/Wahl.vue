@@ -13,13 +13,13 @@ import DemandTable from '../components/DemandTable.vue'
 import FrameSelect from '../components/FrameSelect.vue'
 import ListFilter from '../components/ListFilter.vue'
 import { loadClasses as loadRosterClasses, loadMailQueue, loadMailStatus, loadPeriods } from '../lib/admin-api.ts'
-import { approveItem, catalogueExportPath, deleteCampaign, deleteItem, loadCampaign, loadCampaignAvailability, loadCategories, loadClasses, loadDemand, loadItems, loadMissing as loadMissingList, loadPlanning, missingExportPath, proposeItem, returnItem, transitionCampaign, unproposeItem, updateCampaign, withdrawItem, type CampaignChanges, type CampaignRule, type CampaignView, type Category, type DayDemand, type Item, type ItemShare, type MissingStudent, type PlanningResponse, type RuleDemand, type RuleUnit } from '../lib/campaigns-api.ts'
+import { approveItem, catalogueExportPath, deleteCampaign, deleteItem, loadCampaign, loadCampaignAvailability, loadCategories, loadClasses, loadDemand, loadItems, loadMissing as loadMissingList, loadPlanning, missingExportPath, proposeItem, returnItem, transitionCampaign, unproposeItem, updateCampaign, withdrawItem, type CampaignChanges, type CampaignRule, type CampaignView, type Category, type DayDemand, type Item, type ItemBrings, type MissingStudent, type PlanningResponse, type RuleDemand, type RuleUnit } from '../lib/campaigns-api.ts'
 import { ApiError } from '../lib/api-rules.ts'
 import { withBase } from '../lib/base.ts'
 import { useFeedback } from '../lib/feedback.ts'
 import { datesBetween, formatDay, formatFee, formatSpan, formatWhenShort, includesNight, instantInSchoolZone, localDateOf, localTimeOf, nextDay } from '../lib/format.ts'
 import { groupByStartDay, type DayGroup } from '../lib/item-order.ts'
-import { blockedLine, bringsText, daysOf, offerOf } from '../lib/offer-cells.ts'
+import { blockedLine, bringsText, offerOf } from '../lib/offer-cells.ts'
 import { useUiState } from '../lib/ui-state.ts'
 import { t } from '../lib/i18n.ts'
 import { CAMPAIGN_STATE_LABELS, CHOICE_STATE_LABELS, ITEM_STATE_LABELS, MAIL_KIND_LABELS, MAIL_STATE_LABELS, RULE_PROBLEM_LABELS, RULE_UNIT_LABELS, WINDOW_LABELS } from '../lib/labels.ts'
@@ -32,8 +32,8 @@ const view = ref<CampaignView | null>(null)
 const items = ref<Item[]>([])
 const demand = ref<DayDemand[]>([])
 const ruleDemand = ref<RuleDemand[]>([])
-/** Per activity where its places go (organizers), for the "bringt" line of the table. */
-const shares = ref<ItemShare[]>([])
+/** Per submitted activity what it brings (organizers), for the "hilft bei" line of the table. */
+const brings = ref<ItemBrings[]>([])
 /** The teachers not plainly available on the registration's days, for the lead's marker in the table. */
 const limited = ref<{ personId: string, date: string, status: 'unavailable' | 'if_needed' }[]>([])
 /** The classes taking part, with their grades, for those who see the demand. */
@@ -66,7 +66,7 @@ async function load(): Promise<void> {
     if (d) {
       demand.value = d.demand
       ruleDemand.value = d.rules
-      shares.value = d.shares
+      brings.value = d.brings
     }
     if (c) memberClasses.value = c.classes
     if (a) limited.value = a.limited
@@ -201,14 +201,8 @@ function leadLimitedText(item: Item): string {
   return days.length === 0 ? '' : t.campaign.items.leadLimited(days.map(formatDay).join(', '))
 }
 
-/** What a submitted activity brings (organizers, who have the shares): the cells short of the target its places go to; '' where there is nothing to say. */
-const bringsOf = computed(() => {
-  const c = campaign.value
-  if (!c || !organizes.value || demand.value.length === 0 || grid.value.length === 0) return new Map<string, string>()
-  const days = daysOf(demand.value, grid.value)
-  const classes = memberClasses.value.map((cl) => ({ ...cl, students: 0 }))
-  return new Map(items.value.filter((item) => item.state === 'proposed' && item.places > 0).map((item) => [item.id, bringsText({ id: item.id, ...offerOf(item) }, demand.value, days, classes, shares.value, c.placeHeadroomPercent) ?? '']))
-})
+/** What a submitted activity brings (organizers, who have it from the demand): the cells short of the target it adds places to; '' where there is nothing to say. */
+const bringsOf = computed(() => new Map(brings.value.map((entry) => [entry.itemId, bringsText(entry, demand.value) ?? ''])))
 
 /** Whom class activities keep from each activity (organizers, who see every one): the list's line, '' where nobody is kept. */
 const blockedOf = computed(() => organizes.value ? new Map(items.value.map((item) => [item.id, blockedLine(item, items.value, memberClasses.value)])) : new Map<string, string>())

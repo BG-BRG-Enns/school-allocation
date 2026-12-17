@@ -31,7 +31,7 @@ import { TENANT_ID } from '../../apps/api/test/helpers/env.ts'
 import { startFakeGraph } from '../../apps/api/test/helpers/fake-graph.ts'
 import { ANNA } from '../../apps/api/test/helpers/personas.ts'
 import { loadScenario, type Loaded } from './load.ts'
-import { PROJECT_DAYS, SCENARIO_SEED, STORY, scenario, type Scenario, type ScenarioClass, type ScenarioItem } from './school.ts'
+import { PROJECT_DAYS, SCENARIO_SEED, STORY, scenario, type Scenario, type ScenarioItem } from './school.ts'
 
 /**
  * The simulation's time per level: 30 s, not the app's default of 5 s (RUN_LIMITS), which leaves the wish levels
@@ -169,28 +169,6 @@ async function groupsByClass(db: Database, campaign: Campaign): Promise<Map<stri
   return out
 }
 
-/** Per day and grade, the places an exact split of every shared item would give the grade, before rounding to whole places. */
-function exactShares(classes: readonly ScenarioClass[], items: readonly ScenarioItem[]): Map<string, number> {
-  const out = new Map<string, number>()
-  for (const date of PROJECT_DAYS) {
-    const onDay = items.filter((i) => i.sessions.some((x) => x.date === date))
-    const fixed = new Set(onDay.flatMap((i) => i.fixedClasses))
-    const needing = new Map(classes.map((c) => [c.name, fixed.has(c.name) ? 0 : c.students.length]))
-    for (const item of onDay) {
-      const eligible = classes.filter((c) => !item.fixedClasses.includes(c.name)
-        && (item.eligibleGrades.length === 0 || item.eligibleGrades.includes(c.grade))
-        && (item.eligibleClasses.length === 0 || item.eligibleClasses.includes(c.name)))
-      const need = eligible.reduce((sum, c) => sum + (needing.get(c.name) ?? 0), 0)
-      if (need === 0 || item.places <= 0) continue
-      for (const c of eligible) {
-        const key = `${date}:${c.grade}`
-        out.set(key, (out.get(key) ?? 0) + item.places * (needing.get(c.name) ?? 0) / need)
-      }
-    }
-  }
-  return out
-}
-
 function render(all: readonly School[]): string {
   const first = all[0] as School
   const { s } = first
@@ -238,19 +216,18 @@ function render(all: readonly School[]): string {
     return l === undefined ? '' : `${l.value}${l.proven ? '' : ', not proven'}`
   }))]), [false, ...levelHead.map(() => true)])
 
-  add('## Demand and the target', '', 'Per day, cell and grade for the first school, as the organizer\'s demand page shows it: who needs a place, the target (need plus the headroom, rounded up), the places offered by the demand arithmetic, and, for a day counted whole, what an exact split of the shared activities would give before rounding to whole places. A day with an attendance frame is counted per period.', '')
-  const exact = exactShares(s.classes, s.items)
+  add('## Demand and the target', '', 'Per day, cell and grade for the first school, as the organizer\'s demand page shows it: who needs a place, the target (need plus the headroom, rounded up), and the places offered by the demand arithmetic, the places of a cell shared over its classes all at once. A day with an attendance frame is counted per period.', '')
   const demandRows: (string | number)[][] = []
   for (const day of first.demand.demand) {
     for (const g of day.grades) {
       for (const cell of g.cells) {
         if (cell.needing === 0) continue
         const target = placeTarget(cell.needing, s.campaign.placeHeadroomPercent)
-        demandRows.push([DAY_NAMES[day.date] ?? day.date, cell.period === null ? 'day' : `P${cell.period}`, g.grade, cell.needing, target, cell.offered, cell.period === null ? (exact.get(`${day.date}:${g.grade}`) ?? 0).toFixed(1) : '', cell.offered < target ? 'short' : ''])
+        demandRows.push([DAY_NAMES[day.date] ?? day.date, cell.period === null ? 'day' : `P${cell.period}`, g.grade, cell.needing, target, cell.offered, cell.offered < target ? 'short' : ''])
       }
     }
   }
-  table(['Day', 'Cell', 'Grade', 'Needing', 'Target', 'Offered', 'Exact split', 'Marker'], demandRows, [false, false, true, true, true, true, true, false])
+  table(['Day', 'Cell', 'Grade', 'Needing', 'Target', 'Offered', 'Marker'], demandRows, [false, false, true, true, true, true, false])
   add('Per rule and grade, as the same page shows it: what the students need of the rule after their class activities, and what the category\'s activities open to them could bring, an activity open to several grades counted for each. Beside it, the grades that share those activities taken together: their need against what the shared activities can bring once.', '')
   const ruleRows: (string | number)[][] = []
   for (const r of first.demand.rules) {
