@@ -1,6 +1,6 @@
 name: CI
 
-# Two triggers, deliberately asymmetric:
+# Three triggers, deliberately asymmetric:
 #
 #   pull_request — the full merge gate: lint, infra lint, tests, journeys,
 #                  the images, and the SonarQube analysis of the PR.
@@ -10,6 +10,12 @@ name: CI
 #                  scope. GitHub scopes Actions caches per ref, and a PR can
 #                  only restore from its own ref or the default branch, so
 #                  without this every PR builds cold.
+#   workflow_dispatch on main — the full gate on main itself, the release
+#                  check. main does not require a pull request to be up to
+#                  date with it, so two pull requests that each passed can
+#                  break main together; a release tag goes only on a commit
+#                  the full gate passed (CONTRIBUTING.md, Releases). No job
+#                  skips this event, and only push writes the image caches.
 'on':
   pull_request:
     branches: [main]
