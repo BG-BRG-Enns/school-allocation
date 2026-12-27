@@ -9,11 +9,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { AllocationRun, AssignmentChange, ClassStatus, MyResultResponse, ParticipantsResponse, RunReviewResponse } from '@school-allocation/api-contracts'
-import { readAudit } from '../lib/audit.ts'
+import { lockScope, readAudit } from '../lib/audit.ts'
 import { createDatabase } from '../lib/db.ts'
 import { startFakeSolver } from './helpers/fake-solver.ts'
 import { DB, get, send, signIn } from './helpers/harness.ts'
-import { CARLA, SARA, TIM } from './helpers/personas.ts'
+import { BERND, CARLA, SARA, TIM } from './helpers/personas.ts'
 import { school, type Ready, type View } from './helpers/school.ts'
 
 const hour = 3_600_000
@@ -224,4 +224,38 @@ test('the class teacher places a student short of minutes into a gap; the organi
   assert.match(changed.rows[4]?.body ?? '', /nicht mehr .*Tanz/)
   assert.match(changed.rows[3]?.body ?? '', /Tanz – Kosten: 3,00 €/, 'the fee the run froze, not the 99 € of today')
   assert.doesNotMatch(changed.rows[4]?.body ?? '', /99,00/)
+})
+
+test('a class teacher whose class is taken from them while their placement waits for the campaign places nobody', DB, async (t) => {
+  const solver = await startFakeSolver()
+  t.after(() => solver.close())
+  const s = await school(t, { SOLVER_URL: solver.baseUrl })
+  const owner = createDatabase(s.ownerUrl, () => {})
+  t.after(() => owner.close())
+  const id = s.campaign.id
+  const settings = { name: s.campaign.name, schoolYear: s.campaign.schoolYear, projectDays: s.campaign.projectDays }
+  assert.equal((await send(s, s.anna, 'PATCH', `/api/admin/campaigns/${id}`, { ...settings, dailyMinimum: { 9: 200 } })).status, 200)
+  // Every Monday item has a fee, so Tim, who chose nothing, has nothing there.
+  await owner.query('update catalog_item set fee_cents = 500 where id = any($1::uuid[])', [[s.items.klettern, s.items.tanz, s.items.schwimmen]])
+  await published(s, (view) => ({ sara: { [view.groups[0]?.key ?? '']: [s.items.tanz] }, tim: null }))
+  const { body: { teachers } } = await get<{ teachers: { personId: string, displayName: string }[] }>(s, s.anna, '/api/admin/classes/teachers?q=Bernd')
+  const assign = (personIds: (string | undefined)[]) => send(s, s.anna, 'PUT', '/api/admin/classes/5A/teachers', { teachers: personIds })
+  const place = () => send<ClassStatus & { error?: string }>(s, s.bernd, 'POST', `/api/campaigns/${id}/classes/5A/place`, { personId: s.timPerson, itemId: s.items.klettern, reason: 'Lücke am Montag' })
+  assert.equal((await assign([teachers.find((te) => te.displayName === BERND.name)?.personId])).status, 200)
+
+  // Something else holds the campaign; Bernd's request waits for it, and meanwhile 5A is no longer his.
+  let waiting: ReturnType<typeof place> | undefined
+  await owner.tx(async (client) => {
+    await lockScope(client, id)
+    waiting = place()
+    waiting.catch(() => {}) // awaited below; a failure meanwhile must not end the process
+    for (let i = 0; (await owner.query('select 1 from pg_locks where locktype = \'advisory\' and not granted and database = (select oid from pg_database where datname = current_database())')).rows.length === 0; i++) {
+      if (i === 500) assert.fail('the placement never waited for the campaign')
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    }
+    assert.equal((await assign([])).status, 200)
+  })
+  const refused = await waiting
+  assert.deepEqual([refused?.status, refused?.body.error], [403, 'forbidden'])
+  assert.deepEqual((await get<{ changes: AssignmentChange[] }>(s, s.anna, `/api/admin/campaigns/${id}/assignments`)).body.changes, [])
 })

@@ -147,11 +147,12 @@ export async function swap(db: Database, context: WindowContext, campaign: Campa
  * may too. From publication to the archive, no window.
  */
 export async function placeStudent(db: Database, context: WindowContext, campaign: Campaign, caller: Caller, className: string, personId: string, itemId: string, reason: string): Promise<void> {
-  // Class teacher of the class in the campaign's school year; the roster of a campaign in results is frozen, its year with it.
-  const asClassTeacher = (await classTeacherOf(db, campaign, caller)).includes(className)
-  if (!isOrganizer(caller) && !asClassTeacher) throw new ApplicationError('forbidden')
   await db.tx(async (client) => {
     const locked = await lock(client, campaign.id)
+    // Class teacher of the class in the campaign's school year; the roster of a campaign in results is frozen, its year with
+    // it. Read under the lock with the rest: a class taken from them while the request waited is no longer theirs.
+    const asClassTeacher = (await classTeacherOf(client, locked.campaign, caller)).includes(className)
+    if (!isOrganizer(caller) && !asClassTeacher) throw new ApplicationError('forbidden')
     const student = await campaignStudent(client, locked.campaign, personId.toLowerCase())
     if (!student || student.className !== className) throw new ApplicationError('not_found')
     const explanation = explainStudent(locked.run.snapshot, locked.rows, student.personId)
