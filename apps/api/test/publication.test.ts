@@ -108,7 +108,7 @@ test('a run is published with its cancellations confirmed: results, notices once
     assert.equal((await send(s, s.anna, 'POST', `/api/admin/roster/batches/${batch.body.id}/commit`)).status, 200)
   }
   await commit(roster([`${ANNA.email};Anna;Zwexmhofer;;;teacher;`, `${CARLA.email};Carla;Knoxbrunner;;;teacher;`]))
-  assert.equal((await get(s, s.bernd, `/api/campaigns/${id}/items/${s.items.wien}/participants`)).status, 403, 'a teacher of the item, but no teacher of the roster')
+  assert.equal((await get(s, s.bernd, `/api/campaigns/${id}/items/${s.items.wien}/participants`)).status, 404, 'a teacher of the item, but no teacher of the roster: to him the campaign does not exist')
   await commit(roster([`${ANNA.email};Anna;Zwexmhofer;;;teacher;`, `${BERND.email};Bernd;Pfnöxlhofer;;;teacher;`, `${CARLA.email};Carla;Knoxbrunner;;;teacher;`]))
   assert.equal((await get(s, s.bernd, `/api/campaigns/${id}/items/${s.items.wien}/participants`)).status, 200)
   assert.equal((await get(s, s.anna, `/api/admin/campaigns/00000000-0000-4000-8000-000000000000/export/assignments.xlsx`)).status, 404, 'an unknown campaign, not an unpublished one')
