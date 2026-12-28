@@ -142,17 +142,28 @@ export async function swap(db: Database, context: WindowContext, campaign: Campa
 }
 
 /**
+ * Whether the caller places into the class as its class teacher, in the
+ * campaign's school year; an organizer may without being one, anyone else
+ * is refused.
+ */
+async function placesAsClassTeacher(db: Queryable, campaign: Campaign, caller: Caller, className: string): Promise<boolean> {
+  const asClassTeacher = (await classTeacherOf(db, campaign, caller)).includes(className)
+  if (!isOrganizer(caller) && !asClassTeacher) throw new ApplicationError('forbidden')
+  return asClassTeacher
+}
+
+/**
  * A class teacher places a student of their class who is short of minutes
  * or of a rule into an item with free places that fits the gap; organizers
  * may too. From publication to the archive, no window.
  */
 export async function placeStudent(db: Database, context: WindowContext, campaign: Campaign, caller: Caller, className: string, personId: string, itemId: string, reason: string): Promise<void> {
+  // Who may not is refused before the campaign's lock, so their request holds nobody up.
+  await placesAsClassTeacher(db, campaign, caller, className)
   await db.tx(async (client) => {
     const locked = await lock(client, campaign.id)
-    // Class teacher of the class in the campaign's school year; the roster of a campaign in results is frozen, its year with
-    // it. Read under the lock with the rest: a class taken from them while the request waited is no longer theirs.
-    const asClassTeacher = (await classTeacherOf(client, locked.campaign, caller)).includes(className)
-    if (!isOrganizer(caller) && !asClassTeacher) throw new ApplicationError('forbidden')
+    // Again under the lock, where it counts: a class taken from them while the request waited is no longer theirs.
+    const asClassTeacher = await placesAsClassTeacher(client, locked.campaign, caller, className)
     const student = await campaignStudent(client, locked.campaign, personId.toLowerCase())
     if (!student || student.className !== className) throw new ApplicationError('not_found')
     const explanation = explainStudent(locked.run.snapshot, locked.rows, student.personId)

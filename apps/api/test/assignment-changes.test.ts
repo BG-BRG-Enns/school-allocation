@@ -235,12 +235,16 @@ test('a class teacher whose class is taken from them while their placement waits
   const id = s.campaign.id
   const settings = { name: s.campaign.name, schoolYear: s.campaign.schoolYear, projectDays: s.campaign.projectDays }
   assert.equal((await send(s, s.anna, 'PATCH', `/api/admin/campaigns/${id}`, { ...settings, dailyMinimum: { 9: 200 } })).status, 200)
+  const place = () => send<ClassStatus & { error?: string }>(s, s.bernd, 'POST', `/api/campaigns/${id}/classes/5A/place`, { personId: s.timPerson, itemId: s.items.klettern, reason: 'Lücke am Montag' })
+  // Whoever may not is told so before the campaign is locked and its state read, whatever the state.
+  const before = await place()
+  assert.deepEqual([before.status, before.body.error], [403, 'forbidden'])
+
   // Every Monday item has a fee, so Tim, who chose nothing, has nothing there.
   await owner.query('update catalog_item set fee_cents = 500 where id = any($1::uuid[])', [[s.items.klettern, s.items.tanz, s.items.schwimmen]])
   await published(s, (view) => ({ sara: { [view.groups[0]?.key ?? '']: [s.items.tanz] }, tim: null }))
   const { body: { teachers } } = await get<{ teachers: { personId: string, displayName: string }[] }>(s, s.anna, '/api/admin/classes/teachers?q=Bernd')
   const assign = (personIds: (string | undefined)[]) => send(s, s.anna, 'PUT', '/api/admin/classes/5A/teachers', { teachers: personIds })
-  const place = () => send<ClassStatus & { error?: string }>(s, s.bernd, 'POST', `/api/campaigns/${id}/classes/5A/place`, { personId: s.timPerson, itemId: s.items.klettern, reason: 'Lücke am Montag' })
   assert.equal((await assign([teachers.find((te) => te.displayName === BERND.name)?.personId])).status, 200)
 
   // Something else holds the campaign; Bernd's request waits for it, and meanwhile 5A is no longer his.
