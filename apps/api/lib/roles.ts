@@ -37,14 +37,16 @@ export function isBootstrapAdmin(identity: Pick<BootstrapIdentity, 'oid' | 'emai
 }
 
 /**
- * At sign-in: a person BOOTSTRAP_ADMINS names and who holds no active
- * school_admin grant gets one, by their own hand, with an audit event in
- * the same transaction. True when a grant was made.
+ * At sign-in: a person BOOTSTRAP_ADMINS names and who has never been a
+ * school_admin becomes one, by their own hand, with an audit event in the
+ * same transaction. Once per account: a revoked grant counts too, so what
+ * an administrator took away in the app does not come back with the next
+ * sign-in while the configuration still names the person. True when a
+ * grant was made.
  */
 export async function bootstrapAdmin(client: Queryable, identity: BootstrapIdentity, bootstrapAdmins: readonly string[]): Promise<boolean> {
   if (!isBootstrapAdmin(identity, bootstrapAdmins)) return false
-  const roles = await activeRoles(client, identity.id)
-  if (roles.includes('school_admin')) return false
+  if (await hasBeenSchoolAdmin(client, identity.id)) return false
   await client.query(
     `insert into role_grant (user_id, role, campaign_id, granted_by, reason)
      values ($1, 'school_admin', null, $1, 'listed in BOOTSTRAP_ADMINS at sign-in')`,
@@ -59,11 +61,11 @@ export async function bootstrapAdmin(client: Queryable, identity: BootstrapIdent
   return true
 }
 
-/** The school-wide roles a person holds now. */
-export async function activeRoles(db: Queryable, userId: string): Promise<Role[]> {
-  const { rows } = await db.query<{ role: string }>(
-    'select role from role_grant where user_id = $1 and campaign_id is null and revoked_at is null order by role',
+/** Whether a person holds or ever held the school's administration: a grant is revoked, never removed. */
+async function hasBeenSchoolAdmin(db: Queryable, userId: string): Promise<boolean> {
+  const { rows: [row] } = await db.query<{ held: boolean }>(
+    `select exists (select 1 from role_grant where user_id = $1 and role = 'school_admin' and campaign_id is null) as held`,
     [userId],
   )
-  return rows.map((row) => row.role).filter(isRole)
+  return row?.held === true
 }

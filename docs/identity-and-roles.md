@@ -38,14 +38,11 @@ Rules for both:
 
 - No fuzzy or name-based matching, ever. The address match binds only when exactly one unbound
   person of the roster in force carries the address; two candidates bind nobody.
-- A sign-in without a roster match lands in a "not assigned" state (the account page says so) and
-  appears in the administrator's list of accounts without a person. The administrator binds it to a
-  person of the roster in force, with a reason, audited.
+- A sign-in without a roster match lands in a "not assigned" state (the account page says so), sees no campaign, and appears in the administrator's list of accounts without a person. The administrator binds it to a person of the roster in force, with a reason, audited.
 - A roster entry whose person changed accounts (new `oid`) is re-attached by an administrator,
   audited. The old binding is closed, not deleted; so is the account's binding to another person, if
   it had one.
-- A bound person who is missing from the roster in force keeps the binding and is shown as "not in
-  the current roster"; they take part in nothing until a batch lists them again.
+- A bound person who is missing from the roster in force keeps the binding and is shown as "not in the current roster"; they take part in nothing until a batch lists them again, and see only the campaigns whose frozen roster lists them as a student. A role granted in the app reads on.
 - The school ID number of the administration system is **not stored**. SchulWahl does not need it.
 
 ## 5. Kind and roles
@@ -55,7 +52,7 @@ Rules for both:
 | **Kind** (`student` / `teacher`) | The roster: the administrator marks each imported group (or CSV) as students or teachers | A person in both sets is refused with an error, never silently resolved |
 | **Taking part** | The campaign's list of classes (D-21), applied to the roster it goes by: the batch frozen at its close, else the one in force | Decides who sees a campaign and may choose in it; an item's own `eligible_grades` / `eligible_classes` narrow further |
 | **Privileged roles** `campaign_organizer`, `school_admin`, `read_only_auditor` | Granted in the app by a `school_admin`, audited, optionally scoped to a campaign | Never derived from Entra |
-| **Bootstrap** | Configuration lists the UPNs or `oid`s of the first administrators | Applied at their first sign-in |
+| **Bootstrap** | Configuration lists the UPNs or `oid`s of the first administrators | Applied once per account, at the first sign-in that finds it listed. An administration revoked in the app stays revoked, whatever the list says; another administrator grants it again |
 | **Class teacher (KV)** | Assigned per class and school year in the app by an organizer or admin, or taken from a CSV column | Base data of the school year, the same for every campaign of it: a campaign's class pages, placements and attendance open to the class teachers of its school year (the year of the roster its students come from), not to a later year's teacher of a class of the same name. Also a teacher of the roster in force |
 
 ### The view as a teacher

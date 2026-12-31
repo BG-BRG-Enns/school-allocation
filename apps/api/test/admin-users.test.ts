@@ -78,6 +78,27 @@ test('an administrator grants and revokes roles, which count at the next request
   assert.equal(verifyAuditChain(events).valid, true)
 })
 
+test('a listed first administrator whose administration was revoked stays without it at the next sign-in, until an administrator grants it again', DB, async (t) => {
+  const h = await harness(t, ADMIN)
+  const anna = await signIn(h, ANNA)
+  const annaId = (await me(h, anna)).body.id
+  const bernd = await signIn(h, BERND)
+  assert.equal((await send(h, anna, 'POST', '/api/admin/roles', { userId: (await me(h, bernd)).body.id, role: 'school_admin', reason: 'Nachfolge' })).status, 201)
+  const { body: { grants } } = await get<{ grants: Grant[] }>(h, bernd, '/api/admin/roles')
+  const own = grants.find((g) => g.userId === annaId)
+  assert.equal((await send(h, bernd, 'POST', `/api/admin/roles/${own?.id}/revoke`, { reason: 'Übergabe' })).status, 204)
+
+  // BOOTSTRAP_ADMINS names her still; the list makes an administrator once.
+  const again = await signIn(h, ANNA)
+  assert.deepEqual((await me(h, again)).body.roles, [])
+  assert.equal((await get(h, again, '/api/admin/roles')).status, 403)
+  assert.equal((await send(h, bernd, 'POST', '/api/admin/roles', { userId: annaId, role: 'school_admin', reason: 'Vertretung' })).status, 201)
+  assert.deepEqual((await me(h, await signIn(h, ANNA))).body.roles, ['school_admin'])
+
+  const events = await readAudit(h.db, SCHOOL_SCOPE)
+  assert.deepEqual(events.map((e) => e.action), ['admin.bootstrapped', 'role.granted', 'role.revoked', 'role.granted'])
+})
+
 test('a block ends the session at the next request and refuses the next sign-in; an unblock lets the person back in; nobody blocks themselves', DB, async (t) => {
   const h = await harness(t, ADMIN)
   const anna = await signIn(h, ANNA)

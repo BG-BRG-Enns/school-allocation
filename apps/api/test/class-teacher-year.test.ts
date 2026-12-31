@@ -129,6 +129,6 @@ test('a class teacher\'s right is the school year\'s: next year\'s teacher of a 
 
   // Out of the roster in force: Carla's binding and her class-teacher address of 2026/27 stay, her right does not.
   await commit(roster([`${ANNA.email};Anna;Zwexmhofer;;;teacher;`, `${BERND.email};Bernd;Pfnöxlhofer;;;teacher;`]))
-  await reads(carla, 403, 'no teacher of the roster in force')
-  assert.deepEqual((await may(carla)).body.may.classTeacherOf, [])
+  await reads(carla, 404, 'no teacher of the roster in force: to her the campaign does not exist')
+  assert.equal((await may(carla)).status, 404)
 })

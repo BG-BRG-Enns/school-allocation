@@ -115,7 +115,7 @@ The app sends its notices (the invitation to a choice window, reminders, the lis
 
 Every notice is a row of the outbox: who got what, when, and the server's reply or what went wrong; the organizer sees the state per student on the campaign's page. Nothing is logged about recipients or texts. A changed setting takes effect with `systemctl --user restart school-allocation`.
 
-`BOOTSTRAP_ADMINS` names the people who become school administrators at their first sign-in, by school address or Entra object id. Every further role is granted in the app and recorded in its audit log. Removing a name from the list revokes nothing; that is done in the app too.
+`BOOTSTRAP_ADMINS` names the people who become school administrators at their first sign-in, by school address or Entra object id. Every further role is granted in the app and recorded in its audit log. Removing a name from the list revokes nothing; that is done in the app too, and stays done: the list makes an account an administrator once, so whoever was revoked in the app is not one again at the next sign-in. When no administrator is left who can sign in, name someone who has never been one.
 
 ## Under a path of an existing site
 
